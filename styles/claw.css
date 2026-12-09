@@ -1,0 +1,741 @@
+/* ===== Sélecteur "La pince infernale" ===== */
+
+/* --u : unité de taille des figurines (px), calculée d'après la place disponible.
+   La position de la machine (--cab-*), du fronton (--mh), du pupitre (--bh) et la largeur
+   de la zone des gagnants (--win-w) sont calculées en JS (claw.js). */
+.claw-picker {
+    --u: 12px;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 0%, #3b1d5e 0%, #1a0f2e 55%, #0c0716 100%);
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.claw-picker.is-clickable {
+    cursor: pointer;
+}
+
+/* Sol de la salle d'arcade, quadrillé de néons */
+.cw-room {
+    position: absolute;
+    left: -20%;
+    right: -20%;
+    bottom: 0;
+    height: 34%;
+    background:
+        linear-gradient(180deg, #0c0716 0%, transparent 40%),
+        repeating-linear-gradient(90deg, rgba(255, 79, 200, .22) 0 2px, transparent 2px 70px),
+        repeating-linear-gradient(0deg, rgba(120, 90, 255, .2) 0 2px, transparent 2px 50px);
+    transform: perspective(500px) rotateX(55deg);
+    transform-origin: 50% 100%;
+    opacity: .7;
+}
+
+/* ---------- Machine ---------- */
+
+.cw-cabinet {
+    position: absolute;
+    left: var(--cab-left);
+    top: var(--cab-top);
+    width: var(--cab-w);
+    height: var(--cab-h);
+    border-radius: 22px 22px 14px 14px;
+    background: linear-gradient(90deg, #a5103a 0%, #e8346a 10%, #ff4f86 50%, #e8346a 90%, #a5103a 100%);
+    box-shadow:
+        inset 0 0 0 3px rgba(255, 255, 255, .14),
+        0 0 70px rgba(255, 79, 134, .35),
+        0 30px 60px rgba(0, 0, 0, .55);
+}
+
+/* Fronton lumineux : titre, ou nom de l'élu */
+.cw-marquee {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 8px;
+    height: calc(var(--mh) - 14px);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #1b0b2e, #2d0f45);
+    box-shadow: inset 0 0 0 2px rgba(255, 212, 59, .25), inset 0 0 24px rgba(0, 0, 0, .6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+/* Rangées d'ampoules en haut et en bas du fronton */
+.cw-bulbs {
+    --bulb: #ffe066;
+    position: absolute;
+    inset: 3px 6px;
+    background:
+        radial-gradient(circle, var(--bulb) 0 2.5px, transparent 3.5px) 0 0 / 18px 9px repeat-x,
+        radial-gradient(circle, var(--bulb) 0 2.5px, transparent 3.5px) 9px 100% / 18px 9px repeat-x;
+    opacity: .75;
+    filter: drop-shadow(0 0 3px var(--bulb));
+}
+
+.claw-picker.is-running .cw-bulbs {
+    animation: cwChase .5s steps(2) infinite;
+}
+
+.claw-picker.is-party .cw-bulbs {
+    --bulb: #ff8cc6;
+    opacity: 1;
+    animation: cwChase .22s steps(2) infinite;
+}
+
+@keyframes cwChase {
+    to { background-position: 18px 0, 27px 100%; }
+}
+
+.cw-title {
+    position: relative;
+    max-width: calc(100% - 40px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff3bf;
+    font-weight: 900;
+    font-family: 'Arial Black', 'Inter', sans-serif;
+    line-height: 1.1;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    text-shadow: 0 0 6px #ff4f86, 0 0 14px #ff4f86, 0 0 28px #ff0080;
+}
+
+.claw-picker.has-name .cw-title {
+    color: #fff;
+    text-shadow: 0 0 3px #fff, 0 0 10px #ffd43b, 0 0 22px #ffb000, 0 0 40px #ff8800;
+    animation: cwNeon .7s ease-in-out infinite alternate;
+}
+
+.claw-picker.is-miss .cw-title {
+    color: #ffc9c9;
+    text-shadow: 0 0 6px #ff6b6b, 0 0 16px #fa5252, 0 0 30px #e03131;
+    animation: cwShake .35s ease-in-out 2;
+}
+
+@keyframes cwNeon {
+    from { opacity: 1; }
+    to { opacity: .78; }
+}
+
+@keyframes cwShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+/* Vitrine : les figurines et la pince y sont positionnées en px depuis son coin haut gauche */
+.cw-glass {
+    position: absolute;
+    left: var(--frame);
+    right: var(--frame);
+    top: var(--mh);
+    bottom: var(--bh);
+    overflow: hidden;
+    border-radius: 8px;
+    background: #140b24;
+    box-shadow: 0 0 0 4px #7a0d2c;
+}
+
+.cw-back {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 80% at 40% 15%, #47307a 0%, #2a1850 50%, #160a2c 100%);
+}
+
+/* Fond du bac */
+.cw-back::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--floor-pad) + var(--u) * 5);
+    background: linear-gradient(180deg, transparent, rgba(255, 79, 134, .18) 60%, rgba(120, 20, 60, .55));
+}
+
+/* Zone des gagnants, séparée du tas par une paroi vitrée */
+.cw-prize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--win-w);
+    background: linear-gradient(180deg, rgba(255, 212, 59, .03), rgba(255, 212, 59, .16));
+    border-left: 3px solid rgba(190, 225, 255, .35);
+    box-shadow: inset 8px 0 18px rgba(190, 225, 255, .08);
+}
+
+.cw-shelves {
+    position: absolute;
+    inset: 0;
+}
+
+/* Étagère vitrée : les figurines des rangs suivants y sont posées */
+.cw-shelf {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, rgba(230, 240, 255, .75), rgba(150, 180, 220, .35));
+    box-shadow: 0 4px 8px rgba(0, 0, 0, .35);
+}
+
+.cw-rail {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: calc(var(--rail-y) - 4px);
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #f1f3f5, #868e96 60%, #495057);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+}
+
+.cw-stage {
+    position: absolute;
+    inset: 0;
+}
+
+/* Reflets sur la vitre */
+.cw-shine {
+    position: absolute;
+    inset: 0;
+    z-index: 140;
+    pointer-events: none;
+    background: linear-gradient(115deg,
+        transparent 0 16%, rgba(255, 255, 255, .07) 16% 22%, transparent 22% 58%,
+        rgba(255, 255, 255, .05) 58% 61%, transparent 61%);
+}
+
+/* ---------- Pince ---------- */
+
+.cw-claw {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 97;
+    width: 0;
+    height: 0;
+}
+
+.cw-carriage {
+    position: absolute;
+    left: calc(var(--u) * -2.6);
+    top: calc(var(--u) * -.9);
+    width: calc(var(--u) * 5.2);
+    height: calc(var(--u) * 1.6);
+    border-radius: calc(var(--u) * .4);
+    background: linear-gradient(180deg, #ffd43b, #f08c00);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+
+.cw-cable {
+    position: absolute;
+    left: calc(var(--u) * -.15);
+    top: calc(var(--u) * .4);
+    width: calc(var(--u) * .3);
+    background: repeating-linear-gradient(180deg, #ced4da 0 3px, #868e96 3px 5px);
+}
+
+.cw-clawhead {
+    position: absolute;
+    left: 0;
+    top: var(--u);
+    width: 0;
+    height: 0;
+}
+
+.cw-hub {
+    position: absolute;
+    left: calc(var(--u) * -1.8);
+    top: 0;
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 2);
+    border-radius: calc(var(--u) * .6) calc(var(--u) * .6) calc(var(--u) * 1.2) calc(var(--u) * 1.2);
+    background: linear-gradient(90deg, #868e96, #f1f3f5 40%, #adb5bd 70%, #495057);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .45);
+}
+
+/* Griffes : pivotent depuis le moyeu, s'écartent pour descendre et enserrent la tête */
+.cw-prong {
+    position: absolute;
+    top: calc(var(--u) * 1.2);
+    width: calc(var(--u) * .7);
+    height: calc(var(--u) * 4.6);
+    border-radius: calc(var(--u) * .35);
+    background: linear-gradient(90deg, #868e96, #f1f3f5 45%, #868e96);
+    transform-origin: 50% 0;
+    transition: transform .3s ease;
+}
+
+.cw-prong::after {
+    content: '';
+    position: absolute;
+    bottom: calc(var(--u) * -.15);
+    width: calc(var(--u) * 1.2);
+    height: calc(var(--u) * .55);
+    border-radius: calc(var(--u) * .3);
+    background: #adb5bd;
+}
+
+.cw-prong.cw-l {
+    left: calc(var(--u) * -1.8);
+    transform: rotate(12deg);
+}
+
+.cw-prong.cw-l::after {
+    left: calc(var(--u) * .1);
+    transform: rotate(-25deg);
+    transform-origin: 0 50%;
+}
+
+.cw-prong.cw-r {
+    left: calc(var(--u) * 1.1);
+    transform: rotate(-12deg);
+}
+
+.cw-prong.cw-r::after {
+    right: calc(var(--u) * .1);
+    transform: rotate(25deg);
+    transform-origin: 100% 50%;
+}
+
+.cw-prong.cw-m {
+    left: calc(var(--u) * -.35);
+    height: calc(var(--u) * 3.6);
+    filter: brightness(.6);
+}
+
+.cw-prong.cw-m::after {
+    display: none;
+}
+
+.cw-claw.is-open .cw-prong.cw-l {
+    transform: rotate(38deg);
+}
+
+.cw-claw.is-open .cw-prong.cw-r {
+    transform: rotate(-38deg);
+}
+
+/* ---------- Figurines ---------- */
+
+/* Point d'ancrage (0 × 0) : le bas du socle, au centre */
+.cw-toy-pos {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    will-change: transform;
+}
+
+.cw-toy {
+    position: absolute;
+    left: calc(var(--u) * -3);
+    bottom: 0;
+    width: calc(var(--u) * 6);
+    height: calc(var(--u) * 10);
+    transform-origin: 50% 100%;
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.cw-socle {
+    position: absolute;
+    left: calc(var(--u) * .1);
+    right: calc(var(--u) * .1);
+    bottom: 0;
+    height: calc(var(--u) * 1.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: calc(var(--u) * .5);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 45%), var(--socle);
+    box-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .4) rgba(0, 0, 0, .45);
+    color: #fff;
+    font: 800 calc(var(--u) * .95) / 1 var(--font, 'Inter', sans-serif);
+}
+
+.cw-socle span {
+    max-width: 100%;
+    padding: 0 calc(var(--u) * .25);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cw-legs {
+    position: absolute;
+    left: calc(var(--u) * 2);
+    bottom: calc(var(--u) * 1.4);
+    width: calc(var(--u) * 2);
+    height: calc(var(--u) * 1.4);
+    border-radius: 0 0 calc(var(--u) * .3) calc(var(--u) * .3);
+    background: linear-gradient(90deg, var(--pants) 0 42%, transparent 42% 58%, var(--pants) 58%);
+}
+
+.cw-body {
+    position: absolute;
+    left: calc(var(--u) * 1.2);
+    bottom: calc(var(--u) * 2.6);
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 2.8);
+    border-radius: calc(var(--u) * 1.4) calc(var(--u) * 1.4) calc(var(--u) * .5) calc(var(--u) * .5);
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 55%), var(--shirt);
+}
+
+/* Bras */
+.cw-body::before,
+.cw-body::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--u) * .5);
+    width: calc(var(--u) * .9);
+    height: calc(var(--u) * 2);
+    border-radius: calc(var(--u) * .45);
+    background: var(--shirt);
+    filter: brightness(.82);
+}
+
+.cw-body::before {
+    left: calc(var(--u) * -.5);
+    transform: rotate(16deg);
+}
+
+.cw-body::after {
+    right: calc(var(--u) * -.5);
+    transform: rotate(-16deg);
+}
+
+/* Grosse tête : la photo recadrée, ou les initiales */
+.cw-face {
+    position: absolute;
+    left: calc(var(--u) * .3);
+    bottom: calc(var(--u) * 4.6);
+    width: calc(var(--u) * 5.4);
+    height: calc(var(--u) * 5.4);
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--skin);
+    box-shadow: 0 0 0 calc(var(--u) * .2) rgba(255, 255, 255, .9), 0 calc(var(--u) * .3) calc(var(--u) * .6) rgba(0, 0, 0, .4);
+}
+
+/* Reflet du plastique */
+.cw-face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .45), transparent 35%);
+    pointer-events: none;
+}
+
+.cw-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.cw-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: #fff;
+    font-size: calc(var(--u) * 2.1);
+    font-weight: 800;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .3);
+}
+
+/* Ordre de passage, sur les figurines de la zone des gagnants */
+.cw-rank {
+    position: absolute;
+    left: calc(var(--u) * -.2);
+    bottom: calc(var(--u) * 8.2);
+    z-index: 1;
+    min-width: calc(var(--u) * 2.4);
+    height: calc(var(--u) * 2.4);
+    padding: 0 calc(var(--u) * .4);
+    border-radius: calc(var(--u) * 1.2);
+    background: #ffd43b;
+    box-shadow: 0 0 0 calc(var(--u) * .2) #fff, 0 calc(var(--u) * .2) calc(var(--u) * .4) rgba(0, 0, 0, .4);
+    color: #3b2400;
+    font: 900 calc(var(--u) * 1.5) / calc(var(--u) * 2.4) var(--font, 'Inter', sans-serif);
+    text-align: center;
+}
+
+.cw-rank:empty {
+    display: none;
+}
+
+/* Dans la pince : la figurine se balance, suspendue par la tête */
+.cw-toy-pos.is-held .cw-toy {
+    transform-origin: 50% 0;
+    animation: cwSwing .8s ease-in-out infinite alternate;
+}
+
+@keyframes cwSwing {
+    from { transform: rotate(-5deg); }
+    to { transform: rotate(5deg); }
+}
+
+.cw-toy-pos.is-landing .cw-toy {
+    animation: cwLand .38s ease-out;
+}
+
+@keyframes cwLand {
+    0% { transform: scale(1.1, .84); }
+    45% { transform: scale(.95, 1.06); }
+    100% { transform: none; }
+}
+
+/* L'élu brille dans la zone des gagnants */
+.cw-toy-pos.is-winner {
+    animation: cwGlow .8s ease-in-out infinite alternate;
+}
+
+@keyframes cwGlow {
+    from { filter: drop-shadow(0 0 4px #ffd43b) drop-shadow(0 0 10px rgba(255, 212, 59, .7)); }
+    to { filter: drop-shadow(0 0 8px #fff3bf) drop-shadow(0 0 22px #ffb000); }
+}
+
+.cw-toy-pos.is-gone .cw-toy {
+    opacity: 0;
+    transform: scale(.3);
+}
+
+/* ---------- Pupitre ---------- */
+
+.cw-base {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--bh);
+}
+
+.cw-controls {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--frame);
+    right: calc(var(--frame) + var(--win-w));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--bh) * .6);
+}
+
+.cw-coin {
+    display: flex;
+    align-items: center;
+    height: calc(var(--bh) * .55);
+    padding: 0 12px;
+    border-radius: 6px;
+    background: #1b0b2e;
+    box-shadow: inset 0 0 0 2px rgba(255, 212, 59, .35);
+    color: #ffd43b;
+    font: 800 clamp(9px, calc(var(--bh) * .22), 14px) / 1 'Courier New', monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.claw-picker.is-clickable .cw-coin span {
+    animation: cwBlink 1s steps(2) infinite;
+}
+
+@keyframes cwBlink {
+    50% { opacity: .2; }
+}
+
+/* Joystick : penche du côté où va la pince */
+.cw-stick {
+    position: relative;
+    width: calc(var(--bh) * .7);
+    height: calc(var(--bh) * .7);
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #495057, #141517);
+}
+
+.cw-stick i {
+    --tilt: 0deg;
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: calc(var(--bh) * .1);
+    height: calc(var(--bh) * .42);
+    margin-left: calc(var(--bh) * -.05);
+    border-radius: 3px;
+    background: linear-gradient(90deg, #868e96, #f1f3f5, #868e96);
+    transform: rotate(var(--tilt));
+    transform-origin: 50% 100%;
+    transition: transform .2s ease;
+}
+
+.cw-stick i::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(var(--bh) * -.14);
+    width: calc(var(--bh) * .3);
+    height: calc(var(--bh) * .3);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff8787, #c92a2a);
+    transform: translateX(-50%);
+}
+
+.claw-picker[data-tilt='left'] .cw-stick i {
+    --tilt: -28deg;
+}
+
+.claw-picker[data-tilt='right'] .cw-stick i {
+    --tilt: 28deg;
+}
+
+.cw-button {
+    width: calc(var(--bh) * .5);
+    height: calc(var(--bh) * .5);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe066, #f08c00);
+    box-shadow: 0 4px 0 #a35200;
+    transition: transform .1s ease, box-shadow .1s ease;
+}
+
+.claw-picker.is-pressed .cw-button {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #a35200, 0 0 16px #ffd43b;
+}
+
+.cw-prize-label {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: var(--frame);
+    width: var(--win-w);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #ffd43b;
+    font: 900 clamp(10px, calc(var(--bh) * .3), 18px) / 1 'Arial Black', 'Inter', sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(255, 176, 0, .8);
+    white-space: nowrap;
+}
+
+/* Zone des gagnants étroite : la coupe seule */
+.claw-picker.is-narrow .cw-prize-label span {
+    display: none;
+}
+
+/* ---------- Textes ---------- */
+
+.cw-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.cw-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    animation: cwHintPulse 2.4s ease-in-out .6s infinite;
+}
+
+@keyframes cwHintPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .7; }
+}
+
+.cw-message {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(17, 10, 30, .8);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.9);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.cw-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.cw-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.cw-message span {
+    font-size: 15px;
+    color: rgba(255, 255, 255, .75);
+}
+
+@media (max-width: 640px) {
+    .cw-hint {
+        font-size: 13px;
+        white-space: normal;
+    }
+
+    .cw-coin {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cw-toy-pos.is-held .cw-toy,
+    .cw-toy-pos.is-landing .cw-toy,
+    .cw-toy-pos.is-winner,
+    .claw-picker .cw-bulbs,
+    .claw-picker .cw-title,
+    .cw-coin span,
+    .cw-hint.visible {
+        animation: none !important;
+    }
+}

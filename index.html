@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="styles/taptaup.css">
     <link rel="stylesheet" href="styles/rubik.css">
     <link rel="stylesheet" href="styles/lineup.css">
+    <link rel="stylesheet" href="styles/claw.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -128,6 +129,11 @@
                         <span class="mode-icon">🕵️</span>
                         <span class="mode-text"><strong>Parade d'identification</strong><small>Les suspects tiennent leur nom ; le projecteur balaie la ligne et désigne qui avance</small></span>
                     </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="claw">
+                        <span class="mode-icon">🧸</span>
+                        <span class="mode-text"><strong>La pince infernale</strong><small>Une pince attrape une figurine au hasard et la dépose dans la zone des gagnants</small></span>
+                    </label>
                 </div>
 
                 <!-- Réglages propres au mode Enlèvement OVNI -->
@@ -230,6 +236,35 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Projecteur, interphone, pas et flash de l'appareil photo</small></span>
                             <input type="checkbox" class="switch" id="lineup-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode La pince infernale -->
+                <div id="claw-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages de la pince infernale</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="claw-duration" class="field-label">Durée de la recherche</label>
+                            <output class="setting-value" id="claw-duration-value" for="claw-duration"></output>
+                        </div>
+                        <input type="range" id="claw-duration" class="range-field" min="1" max="15" step="1">
+                    </div>
+                    <p class="setting-hint">Temps pendant lequel la pince se promène au-dessus des figurines avant de descendre. Les têtes sont recadrées automatiquement sur le visage de chaque photo.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Fausses prises</strong><small>De temps en temps, la pince attrape une autre figurine… et la lâche</small></span>
+                            <input type="checkbox" class="switch" id="claw-tricks-input">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant la recherche et quand l'élu arrive chez les gagnants (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="claw">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Pièce, moteur, griffes, chute et jingle de victoire</small></span>
+                            <input type="checkbox" class="switch" id="claw-sound-input">
                         </label>
                     </div>
                 </div>
