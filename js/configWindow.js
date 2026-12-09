@@ -49,7 +49,7 @@ export class ConfigWindow {
 
         const doc = win.document;
         doc.documentElement.lang = 'fr';
-        doc.title = 'Configuration · DailySCRUMPicker';
+        doc.title = 'Configuration · Picker';
         const viewport = doc.createElement('meta');
         viewport.name = 'viewport';
         viewport.content = 'width=device-width, initial-scale=1';
