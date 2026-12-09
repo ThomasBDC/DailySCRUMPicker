@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="styles/modal.css">
     <link rel="stylesheet" href="styles/pack.css">
     <link rel="stylesheet" href="styles/taptaup.css">
+    <link rel="stylesheet" href="styles/rubik.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -115,6 +116,11 @@
                         <span class="mode-icon">🃏</span>
                         <span class="mode-text"><strong>Pack opening</strong><small>Ouvrez un booster, l'ordre des cartes fait l'ordre de passage</small></span>
                     </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="rubik">
+                        <span class="mode-icon">🧊</span>
+                        <span class="mode-text"><strong>Rubik's cube</strong><small>Une photo par face : le cube tourne jusqu'à reconstituer celle de l'élu</small></span>
+                    </label>
                 </div>
 
                 <!-- Réglages propres au mode Enlèvement OVNI -->
@@ -167,6 +173,31 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Taupes qui sortent, coups de marteau, « bonk » final</small></span>
                             <input type="checkbox" class="switch" id="taptaup-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode Rubik's cube -->
+                <div id="rubik-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du Rubik's cube</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="rubik-duration" class="field-label">Durée de la résolution</label>
+                            <output class="setting-value" id="rubik-duration-value" for="rubik-duration"></output>
+                        </div>
+                        <input type="range" id="rubik-duration" class="range-field" min="3" max="20" step="1">
+                    </div>
+                    <p class="setting-hint">Une photo par face : avec plus de 6 participants, 6 sont tirés au hasard pour le cube à chaque tour de cube.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant la résolution et quand la face de l'élu apparaît (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="rubik">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Clac des faces qui tournent, jingle quand la face de l'élu est reconstituée</small></span>
+                            <input type="checkbox" class="switch" id="rubik-sound-input">
                         </label>
                     </div>
                 </div>

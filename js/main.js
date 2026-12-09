@@ -5,6 +5,7 @@ import { Scene } from './scene.js';
 import { WheelPicker } from './wheel.js';
 import { TapTaupePicker } from './taptaup.js';
 import { PackOpeningPicker } from './pack.js';
+import { RubikPicker } from './rubik.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -28,6 +29,7 @@ class Game {
         this.wheel = null;
         this.taptaup = null;
         this.pack = null;
+        this.rubik = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -99,6 +101,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'rubik') {
+            this.rubik = new RubikPicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -120,6 +127,8 @@ class Game {
                 this.taptaup.setParticipants(event.detail);
             } else if (this.currentPicker === 'pack' && this.pack) {
                 this.pack.setParticipants(event.detail);
+            } else if (this.currentPicker === 'rubik' && this.rubik) {
+                this.rubik.setParticipants(event.detail);
             }
         });
         
@@ -162,7 +171,23 @@ class Game {
         if (this.taptaup && type !== 'taptaup') {
             this.taptaup.hide();
         }
-        if (type === 'pack') {
+        if (this.rubik && type !== 'rubik') {
+            this.rubik.hide();
+        }
+        if (type === 'rubik') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.rubik) {
+                this.rubik = new RubikPicker(document.body, this.audioManager);
+            } else {
+                this.rubik.show();
+            }
+            this.rubik.setParticipants(this.participantManager.participants);
+        } else if (type === 'pack') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -262,6 +287,10 @@ class Game {
         if (taptaupSettings) {
             taptaupSettings.hidden = this.currentPicker !== 'taptaup';
         }
+        const rubikSettings = panelElement('rubik-settings');
+        if (rubikSettings) {
+            rubikSettings.hidden = this.currentPicker !== 'rubik';
+        }
     }
 
     createPersons(participants) {
@@ -287,6 +316,14 @@ class Game {
             }
             this.pack.setParticipants(participants);
             this.pack.reset();
+            return;
+        }
+
+        if (this.currentPicker === 'rubik') {
+            if (!this.rubik) {
+                this.rubik = new RubikPicker(document.body, this.audioManager);
+            }
+            this.rubik.setParticipants(participants);
             return;
         }
 
@@ -336,6 +373,10 @@ class Game {
             if (this.pack) {
                 this.pack.reset();
             }
+        } else if (this.currentPicker === 'rubik') {
+            if (this.rubik) {
+                this.rubik.reset();
+            }
         } else {
             // Mode 3D
             this.spotlightPhase = false;
@@ -382,6 +423,13 @@ class Game {
         if (this.currentPicker === 'pack') {
             if (this.pack) {
                 this.pack.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'rubik') {
+            if (this.rubik) {
+                this.rubik.setParticipants(participants);
             }
             return;
         }

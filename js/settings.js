@@ -11,10 +11,11 @@ import { exportSounds, parseSounds, replaceSounds } from './soundStore.js';
 import { PACK_SOUND_KEY } from './packSounds.js';
 import { SEARCH_DURATION_KEY, parseSearchDuration, DECOR_KEY, parseDecor } from './ovniSettings.js';
 import { GAME_DURATION_KEY, TAPTAUP_SOUND_KEY, parseGameDuration } from './taptaupSettings.js';
+import { SOLVE_DURATION_KEY, RUBIK_SOUND_KEY, parseSolveDuration } from './rubikSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -72,6 +73,26 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du Tap Taupe invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Durée de la résolution du Rubik's cube avant que la face de l'élu apparaisse, en secondes
+        name: 'rubikDuration',
+        storageKey: SOLVE_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseSolveDuration
+    },
+    {
+        // Bruitages du Rubik's cube, activés par défaut : seul « off » est stocké
+        name: 'rubikSound',
+        storageKey: RUBIK_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error("Réglage des bruitages du Rubik's cube invalide");
             return value ? null : false;
         }
     },

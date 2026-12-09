@@ -1,0 +1,229 @@
+/* ===== Sélecteur "Rubik's cube" ===== */
+
+.rubik-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 42%, #2b3560 0%, rgba(43, 53, 96, 0) 70%),
+        linear-gradient(180deg, #151a33 0%, #0b0e1d 100%);
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rubik-picker.is-clickable {
+    cursor: pointer;
+}
+
+.rk-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+}
+
+/* Ombre douce sous le cube */
+.rk-floor {
+    position: absolute;
+    left: 50%;
+    top: 76%;
+    z-index: 1;
+    width: min(46vmin, 420px);
+    height: min(8vmin, 70px);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+/* Halo derrière la face de l'élu */
+.rk-glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 1;
+    width: min(90vmin, 900px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 214, 102, .45), rgba(255, 214, 102, 0));
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.6);
+    transition: opacity .5s ease, transform .8s cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+}
+
+.rk-glow.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.rk-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- Textes ---------- */
+
+.rk-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.rk-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    animation: rkHintPulse 2.4s ease-in-out .6s infinite;
+}
+
+@keyframes rkHintPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .7; }
+}
+
+.rk-message {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.8);
+    transition: opacity .3s ease, transform .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.rk-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.rk-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.rk-message span {
+    font-size: 15px;
+    color: rgba(255, 255, 255, .75);
+}
+
+/* Carte « C'est au tour de… », sous le cube */
+.rk-reveal {
+    position: absolute;
+    left: 50%;
+    bottom: 72px;
+    z-index: 300;
+    max-width: calc(100% - 32px);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(.85);
+    transition: opacity .25s ease, transform .45s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.rk-reveal.visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.rk-reveal-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: 100%;
+    padding: 12px 28px 12px 12px;
+    border-radius: 22px;
+    background: #fffdf6;
+    box-shadow: 0 0 0 4px var(--c), 0 20px 44px rgba(0, 0, 0, .45);
+}
+
+.rk-reveal-avatar {
+    flex: 0 0 auto;
+    width: clamp(56px, 10vmin, 78px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 4px solid var(--c);
+    border-radius: 14px;
+    background: var(--c);
+    color: #fff;
+    font-size: clamp(20px, 4vmin, 28px);
+    font-weight: 800;
+}
+
+.rk-reveal-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.rk-reveal-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rk-reveal-text small {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+.rk-reveal-text strong {
+    color: #111827;
+    font-size: clamp(26px, 5.5vw, 44px);
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+    .rk-hint {
+        font-size: 13px;
+        white-space: normal;
+    }
+}
