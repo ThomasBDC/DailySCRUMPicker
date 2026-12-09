@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="styles/pack.css">
     <link rel="stylesheet" href="styles/taptaup.css">
     <link rel="stylesheet" href="styles/rubik.css">
+    <link rel="stylesheet" href="styles/lineup.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -121,6 +122,11 @@
                         <span class="mode-icon">🧊</span>
                         <span class="mode-text"><strong>Rubik's cube</strong><small>Une photo par face : le cube tourne jusqu'à reconstituer celle de l'élu</small></span>
                     </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="lineup">
+                        <span class="mode-icon">🕵️</span>
+                        <span class="mode-text"><strong>Parade d'identification</strong><small>Les suspects tiennent leur nom ; le projecteur balaie la ligne et désigne qui avance</small></span>
+                    </label>
                 </div>
 
                 <!-- Réglages propres au mode Enlèvement OVNI -->
@@ -198,6 +204,31 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Clac des faces qui tournent, jingle quand la face de l'élu est reconstituée</small></span>
                             <input type="checkbox" class="switch" id="rubik-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode Parade d'identification -->
+                <div id="lineup-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages de la parade d'identification</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="lineup-row-size" class="field-label">Suspects par rang (maximum)</label>
+                            <output class="setting-value" id="lineup-row-size-value" for="lineup-row-size"></output>
+                        </div>
+                        <input type="range" id="lineup-row-size" class="range-field" min="3" max="20" step="1">
+                    </div>
+                    <p class="setting-hint">Les têtes sont recadrées automatiquement sur le visage de chaque photo (détection téléchargée à la première utilisation du mode).</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Quand l'élu avance (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="lineup">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Projecteur, interphone, pas et flash de l'appareil photo</small></span>
+                            <input type="checkbox" class="switch" id="lineup-sound-input">
                         </label>
                     </div>
                 </div>

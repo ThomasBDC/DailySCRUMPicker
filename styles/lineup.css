@@ -1,0 +1,741 @@
+/* ===== Sélecteur "Parade d'identification" ===== */
+
+/* --u : unité de taille des suspects (px), calculée d'après la place disponible.
+   --floor : hauteur du sol, en bas de l'écran. */
+.lineup-picker {
+    --u: 20px;
+    --floor: 160px;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #1a1d24;
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lineup-picker.is-clickable {
+    cursor: pointer;
+}
+
+/* ---------- Salle ---------- */
+
+/* Mur gradué : un trait tous les 10 cm, plus marqué tous les 50 cm, alignés sur le sol */
+.lu-wall {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--floor);
+    background:
+        linear-gradient(to top, rgba(240, 244, 250, .55) 0 2px, transparent 2px) 0 100% / 100% calc(var(--u) * 50 / 11) repeat-y,
+        linear-gradient(to top, rgba(240, 244, 250, .22) 0 1px, transparent 1px) 0 100% / 100% calc(var(--u) * 10 / 11) repeat-y,
+        radial-gradient(ellipse 80% 70% at 50% 15%, #5b6577 0%, #3c4452 55%, #2a303b 100%);
+    transition: filter .5s ease;
+}
+
+.lu-scale {
+    position: absolute;
+    inset: 0;
+}
+
+.lu-mark {
+    position: absolute;
+    transform: translateY(-115%);
+    color: rgba(240, 244, 250, .5);
+    font: 600 clamp(9px, calc(var(--u) * .42), 14px) / 1 'Courier New', monospace;
+    letter-spacing: .04em;
+}
+
+.lu-mark.is-major {
+    color: rgba(240, 244, 250, .85);
+    font-weight: 800;
+}
+
+.lu-mark-left {
+    left: 10px;
+}
+
+.lu-mark-right {
+    right: 10px;
+}
+
+/* Sol, avec la plinthe */
+.lu-floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--floor);
+    background:
+        linear-gradient(180deg, #14161b 0, #14161b 6px, transparent 6px),
+        linear-gradient(180deg, #343841 0%, #22252c 45%, #15171c 100%);
+    transition: filter .5s ease;
+}
+
+/* Numéros des places, au mur au-dessus des têtes */
+.lu-nums {
+    position: absolute;
+    inset: 0;
+    transition: filter .5s ease;
+}
+
+.lu-num {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--u) * 1.6);
+    margin-left: calc(var(--u) * -.8);
+    padding: calc(var(--u) * .12) 0;
+    border-radius: calc(var(--u) * .18);
+    background: #f1f3f5;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+    color: #1a1d24;
+    font: 800 calc(var(--u) * 1) / 1 'Courier New', monospace;
+    text-align: center;
+}
+
+/* Reflet de la vitre sans tain, derrière laquelle on regarde */
+.lu-glass {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background:
+        linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .05) 38%, rgba(255, 255, 255, 0) 46%),
+        radial-gradient(ellipse 120% 90% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .45) 100%);
+    pointer-events: none;
+}
+
+.lu-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Projecteur : la salle s'assombrit, seul le suspect éclairé ressort */
+.lineup-picker.is-dark .lu-wall,
+.lineup-picker.is-dark .lu-floor,
+.lineup-picker.is-dark .lu-nums {
+    filter: brightness(.38) saturate(.7);
+}
+
+.lu-spot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0s cubic-bezier(.3, .7, .3, 1), opacity .3s ease;
+}
+
+.lu-spot.visible {
+    opacity: 1;
+}
+
+/* Rond de lumière au sol, sous les pieds du suspect éclairé.
+   --foot : hauteur des pieds (px), posée par le script */
+.lu-pool {
+    position: absolute;
+    top: calc(var(--foot, 0px) - var(--u) * 1.5);
+    left: calc(var(--u) * -5);
+    width: calc(var(--u) * 10);
+    height: calc(var(--u) * 3);
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+        rgba(255, 246, 220, .95) 0%,
+        rgba(255, 240, 200, .85) 62%,
+        rgba(255, 232, 180, .35) 85%,
+        rgba(255, 232, 180, 0) 100%);
+    box-shadow: 0 0 calc(var(--u) * 1.6) calc(var(--u) * .4) rgba(255, 236, 190, .3);
+    transform: scale(.2);
+    transition: top 0s cubic-bezier(.3, .7, .3, 1), transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* Le rond s'ouvre quand la lumière s'allume */
+.lu-spot.visible .lu-pool {
+    transform: scale(1);
+}
+
+/* Au premier plan, l'élu paraît plus grand : le rond aussi */
+.lu-spot.visible.is-forward .lu-pool {
+    transform: scale(1.3);
+}
+
+/* ---------- Suspects ---------- */
+
+.lu-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+}
+
+/* Point d'ancrage aux pieds du suspect ; tout le reste est en unités (em = --u) */
+.lu-suspect {
+    --walk: 900ms;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    font-size: var(--u);
+    transition: transform var(--walk) ease-in-out, opacity .35s ease, filter .18s ease;
+    /* Les rangs de devant passent devant ceux du fond */
+    z-index: var(--row, 1);
+}
+
+.lineup-picker.is-dark .lu-suspect {
+    filter: brightness(.42) saturate(.6);
+}
+
+.lineup-picker.is-dark .lu-suspect.is-lit {
+    filter: brightness(1.12) saturate(1.05);
+}
+
+.lineup-picker.has-chosen .lu-suspect:not(.is-chosen):not(.lu-cop) {
+    filter: brightness(.25) saturate(.4);
+}
+
+.lu-suspect.is-gone {
+    opacity: 0;
+}
+
+.lu-suspect.is-leaving {
+    z-index: 50;
+}
+
+/* L'élu passe devant les policiers : sa pancarte reste lisible */
+.lu-suspect.is-chosen {
+    z-index: 70;
+}
+
+/* Au premier plan, l'élu et les policiers paraissent plus grands */
+.lu-body {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    transition: transform .45s cubic-bezier(.34, 1.3, .64, 1);
+}
+
+.lu-suspect.is-chosen .lu-body,
+.lu-cop .lu-body {
+    transform: scale(1.25);
+}
+
+.lu-shadow {
+    position: absolute;
+    left: -2.6em;
+    bottom: -.5em;
+    width: 5.2em;
+    height: 1em;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+}
+
+.lu-figure {
+    position: absolute;
+    left: -3em;
+    bottom: 0;
+    width: 6em;
+    height: 16.2em;
+    transform: scale(var(--h, 1));
+    transform-origin: 50% 100%;
+}
+
+.lu-pose {
+    position: absolute;
+    inset: 0;
+    animation: luBreath 3.4s ease-in-out var(--delay, 0s) infinite;
+}
+
+.lu-pose > div {
+    position: absolute;
+}
+
+.lu-arm {
+    bottom: 7.6em;
+    width: 1.1em;
+    height: 4.3em;
+    border-radius: .55em;
+    background: var(--shirt);
+    filter: brightness(.78);
+}
+
+.lu-arm.lu-l { left: .2em; }
+.lu-arm.lu-r { right: .2em; }
+
+.lu-leg {
+    bottom: .45em;
+    width: 1.5em;
+    height: 6.3em;
+    border-radius: .3em .3em .2em .2em;
+    background: var(--pants);
+    transform-origin: 50% 0;
+}
+
+.lu-leg.lu-l { left: 1.35em; }
+.lu-leg.lu-r { left: 3.15em; box-shadow: inset -.3em 0 0 rgba(0, 0, 0, .15); }
+
+.lu-shoe {
+    bottom: 0;
+    width: 1.9em;
+    height: .75em;
+    border-radius: .8em .8em .25em .25em;
+    background: #16181d;
+}
+
+.lu-shoe.lu-l { left: .95em; }
+.lu-shoe.lu-r { left: 3.15em; }
+
+.lu-torso {
+    left: .7em;
+    bottom: 6.3em;
+    width: 4.6em;
+    height: 5.9em;
+    border-radius: 1.7em 1.7em .5em .5em;
+    background: var(--shirt);
+    box-shadow: inset -.45em 0 0 rgba(0, 0, 0, .14), inset 0 -.5em 0 rgba(0, 0, 0, .12);
+}
+
+/* Col en V */
+.lu-torso::before {
+    content: '';
+    position: absolute;
+    left: 1.6em;
+    top: 0;
+    width: 1.4em;
+    height: 1em;
+    background: var(--skin);
+    filter: brightness(.9);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.lu-neck {
+    left: 2.4em;
+    bottom: 11.7em;
+    width: 1.2em;
+    height: 1.2em;
+    border-radius: .3em;
+    background: var(--skin);
+    filter: brightness(.86);
+}
+
+.lu-head {
+    left: 1.45em;
+    bottom: 12.4em;
+    width: 3.1em;
+    height: 3.72em;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50% / 45% 45% 55% 55%;
+    background: var(--skin);
+    box-shadow: 0 .12em .3em rgba(0, 0, 0, .4);
+    transform-origin: 50% 100%;
+    animation: luHead 5.5s ease-in-out var(--delay, 0s) infinite;
+}
+
+.lu-head img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+/* Photo pas encore recadrée (ou sans visage détecté) : on vise le haut de l'image */
+.lu-head img.is-raw {
+    object-position: 50% 28%;
+}
+
+.lu-initials {
+    color: #fff;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+/* Pancarte tenue devant la poitrine */
+.lu-sign {
+    left: .4em;
+    bottom: 7.2em;
+    width: 5.2em;
+    height: 2.9em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .12em;
+    padding: 0 .25em;
+    border: .1em solid #d9dde3;
+    border-radius: .18em;
+    background: #17191e;
+    box-shadow: 0 .15em .35em rgba(0, 0, 0, .45);
+    transform: rotate(var(--tilt, 0deg));
+    font-family: 'Courier New', monospace;
+    text-align: center;
+}
+
+.lu-sign small {
+    color: #aeb6c1;
+    font-size: .3em;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.lu-sign strong {
+    max-width: 100%;
+    overflow: hidden;
+    color: #fff;
+    font-weight: 800;
+    line-height: 1.05;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.lu-sign .lu-sign-number {
+    color: #ffd43b;
+    font-size: .42em;
+    letter-spacing: .08em;
+}
+
+.lu-hand {
+    position: absolute;
+    top: .75em;
+    width: 1em;
+    height: 1.05em;
+    border-radius: 45%;
+    background: var(--skin);
+    box-shadow: inset -.12em -.1em 0 rgba(0, 0, 0, .12);
+}
+
+.lu-hand.lu-l { left: -.5em; }
+.lu-hand.lu-r { right: -.5em; }
+
+/* ---------- Animations ---------- */
+
+@keyframes luBreath {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-.07em); }
+}
+
+@keyframes luHead {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-2.5deg); }
+    65% { transform: rotate(2deg); }
+}
+
+/* Marche : la silhouette sautille et les jambes alternent */
+.lu-suspect.is-walking .lu-pose {
+    animation: luBob .32s ease-in-out infinite;
+}
+
+.lu-suspect.is-walking .lu-leg.lu-l {
+    animation: luLeg .32s ease-in-out infinite alternate;
+}
+
+.lu-suspect.is-walking .lu-leg.lu-r {
+    animation: luLeg .32s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes luBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-.28em); }
+}
+
+@keyframes luLeg {
+    from { transform: rotate(14deg); }
+    to { transform: rotate(-14deg); }
+}
+
+/* ---------- Textes ---------- */
+
+/* « Numéro X, avancez ! » */
+.lu-callout {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    z-index: 260;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 32px);
+    padding: 10px 22px;
+    border-radius: 12px;
+    background: #111317;
+    box-shadow: 0 0 0 2px #ffd43b, 0 14px 32px rgba(0, 0, 0, .5);
+    color: #ffd43b;
+    font: 800 clamp(18px, 3.4vw, 30px) / 1.2 'Courier New', monospace;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -20px) scale(.9);
+    transition: opacity .25s ease, transform .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.lu-callout.visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+}
+
+.lu-callout-icon {
+    flex: 0 0 auto;
+    font-size: .9em;
+}
+
+/* Un prénom très long est coupé plutôt que de sortir de l'écran */
+.lu-callout span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lu-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.lu-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    animation: luHintPulse 2.4s ease-in-out .6s infinite;
+}
+
+@keyframes luHintPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .7; }
+}
+
+.lu-message {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(17, 19, 23, .7);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.8);
+    transition: opacity .3s ease, transform .4s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.lu-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.lu-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.lu-message span {
+    font-size: 15px;
+    color: rgba(255, 255, 255, .75);
+}
+
+@media (max-width: 640px) {
+    .lu-hint {
+        font-size: 13px;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lu-pose,
+    .lu-head,
+    .lu-suspect.is-walking .lu-pose,
+    .lu-suspect.is-walking .lu-leg {
+        animation: none;
+    }
+}
+
+/* ---------- Policiers ---------- */
+
+.lu-suspect.lu-cop {
+    z-index: 60;
+}
+
+/* Hors du faisceau, mais visibles dans la salle sombre */
+.lineup-picker.is-dark .lu-suspect.lu-cop {
+    filter: brightness(.9);
+}
+
+/* Bras le long du corps, avec la main au bout */
+.lu-cop .lu-arm {
+    bottom: 6.9em;
+    height: 4.9em;
+    transform-origin: 50% .5em;
+    transition: transform .4s ease;
+}
+
+.lu-cop .lu-arm::after {
+    content: '';
+    position: absolute;
+    left: .02em;
+    bottom: -.55em;
+    width: 1.05em;
+    height: 1.05em;
+    border-radius: 45%;
+    background: var(--skin);
+    filter: brightness(1.28);
+}
+
+/* Le bras du côté de l'élu se tend pour le tenir par le bras (la main passe derrière lui) */
+.lu-cop-left.is-holding .lu-arm.lu-r {
+    transform: rotate(-24deg);
+}
+
+.lu-cop-right.is-holding .lu-arm.lu-l {
+    transform: rotate(24deg);
+}
+
+.lu-cop .lu-torso {
+    border-radius: 1.4em 1.4em .4em .4em;
+}
+
+/* Chemise d'uniforme : col fermé, cravate */
+.lu-cop .lu-torso::before {
+    left: 2.05em;
+    width: .5em;
+    height: 2.3em;
+    background: #0e1526;
+    filter: none;
+    clip-path: polygon(20% 0, 80% 0, 100% 85%, 50% 100%, 0 85%);
+}
+
+.lu-badge {
+    position: absolute;
+    left: .75em;
+    top: 1.2em;
+    width: .85em;
+    height: 1em;
+    background: linear-gradient(135deg, #ffe08a, #d4a017);
+    clip-path: polygon(50% 0, 100% 18%, 92% 70%, 50% 100%, 8% 70%, 0 18%);
+}
+
+.lu-belt {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: .15em;
+    height: .55em;
+    background: #0b0d12;
+}
+
+.lu-belt::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: .08em;
+    width: .6em;
+    height: .39em;
+    margin-left: -.3em;
+    border: .08em solid #c9ccd2;
+    border-radius: .06em;
+}
+
+/* Lunettes noires et bouche sévère */
+.lu-shades {
+    position: absolute;
+    left: 10%;
+    top: 40%;
+    width: 80%;
+    height: 17%;
+    border-radius: .2em .2em .5em .5em;
+    background: linear-gradient(180deg, #2b2f38, #07080b);
+    box-shadow: inset 0 .06em 0 rgba(255, 255, 255, .25);
+}
+
+.lu-mouth {
+    position: absolute;
+    left: 36%;
+    top: 74%;
+    width: 28%;
+    height: .1em;
+    border-radius: .1em;
+    background: rgba(60, 25, 20, .7);
+}
+
+/* Casquette à visière, avec l'insigne */
+.lu-pose > .lu-cap {
+    left: 1.2em;
+    bottom: 15.2em;
+    width: 3.6em;
+    height: 1.5em;
+    border-radius: 1.2em 1.2em .2em .2em;
+    background: linear-gradient(180deg, #24407a, #142448);
+}
+
+.lu-cap::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: .35em;
+    width: .6em;
+    height: .6em;
+    margin-left: -.3em;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffe08a, #d4a017);
+}
+
+.lu-cap::after {
+    content: '';
+    position: absolute;
+    left: -.2em;
+    right: -.2em;
+    bottom: -.22em;
+    height: .4em;
+    border-radius: .1em .1em .4em .4em;
+    background: #0b0d12;
+}
+
+/* La casquette ne suit pas la tête : celle des policiers reste immobile */
+.lu-cop .lu-head {
+    animation: none;
+}

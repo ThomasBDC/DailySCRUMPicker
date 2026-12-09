@@ -12,10 +12,11 @@ import { PACK_SOUND_KEY } from './packSounds.js';
 import { SEARCH_DURATION_KEY, parseSearchDuration, DECOR_KEY, parseDecor } from './ovniSettings.js';
 import { GAME_DURATION_KEY, TAPTAUP_SOUND_KEY, parseGameDuration } from './taptaupSettings.js';
 import { SOLVE_DURATION_KEY, RUBIK_SOUND_KEY, parseSolveDuration } from './rubikSettings.js';
+import { LINEUP_SOUND_KEY, ROW_SIZE_KEY, parseRowSize } from './lineupSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -93,6 +94,26 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error("Réglage des bruitages du Rubik's cube invalide");
+            return value ? null : false;
+        }
+    },
+    {
+        // Nombre maximum de suspects par rang de la parade d'identification
+        name: 'lineupRowSize',
+        storageKey: ROW_SIZE_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseRowSize
+    },
+    {
+        // Bruitages de la parade d'identification, activés par défaut : seul « off » est stocké
+        name: 'lineupSound',
+        storageKey: LINEUP_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error("Réglage des bruitages de la parade d'identification invalide");
             return value ? null : false;
         }
     },
