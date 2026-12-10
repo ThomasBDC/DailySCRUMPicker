@@ -507,7 +507,7 @@ export class LineupPicker {
                         <div class="lu-neck"></div>
                         <div class="lu-head"></div>
                         <div class="lu-sign">
-                            <small>Daily Scrum PD</small>
+                            <small>Accusé.e</small>
                             <strong></strong>
                             <small class="lu-sign-number"></small>
                             <div class="lu-hand lu-l"></div><div class="lu-hand lu-r"></div>
