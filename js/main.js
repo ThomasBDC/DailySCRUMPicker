@@ -10,6 +10,7 @@ import { LineupPicker } from './lineup.js';
 import { ClawPicker } from './claw.js';
 import { BowlingPicker } from './bowling.js';
 import { VendingPicker } from './vending.js';
+import { RocketPicker } from './rocket.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -38,6 +39,7 @@ class Game {
         this.claw = null;
         this.bowling = null;
         this.vending = null;
+        this.rocket = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -92,6 +94,10 @@ class Game {
             pickerRadio.checked = true;
         }
         this.updatePickerSettings();
+        // La description des autres modes s'affiche au survol de leur tuile
+        document.querySelectorAll('.mode-card').forEach((card) => {
+            card.title = card.querySelector('small').textContent;
+        });
         
         // Initialiser l'affichage correct au démarrage
         if (this.currentPicker === 'wheel') {
@@ -134,6 +140,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'rocket') {
+            this.rocket = new RocketPicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -165,6 +176,8 @@ class Game {
                 this.bowling.setParticipants(event.detail);
             } else if (this.currentPicker === 'vending' && this.vending) {
                 this.vending.setParticipants(event.detail);
+            } else if (this.currentPicker === 'rocket' && this.rocket) {
+                this.rocket.setParticipants(event.detail);
             }
         });
         
@@ -222,7 +235,23 @@ class Game {
         if (this.vending && type !== 'vending') {
             this.vending.hide();
         }
-        if (type === 'vending') {
+        if (this.rocket && type !== 'rocket') {
+            this.rocket.hide();
+        }
+        if (type === 'rocket') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.rocket) {
+                this.rocket = new RocketPicker(document.body, this.audioManager);
+            } else {
+                this.rocket.show();
+            }
+            this.rocket.setParticipants(this.participantManager.participants);
+        } else if (type === 'vending') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -371,6 +400,11 @@ class Game {
 
     // Affiche les réglages propres au sélecteur courant dans le panneau de configuration
     updatePickerSettings() {
+        const description = panelElement('mode-description');
+        if (description) {
+            const radio = description.ownerDocument.querySelector(`input[name="picker-type"][value="${this.currentPicker}"]`);
+            description.textContent = radio?.closest('.mode-card').querySelector('small').textContent ?? '';
+        }
         const ovniSettings = panelElement('ovni-settings');
         if (ovniSettings) {
             ovniSettings.hidden = this.currentPicker !== '3d';
@@ -406,6 +440,10 @@ class Game {
         const vendingSettings = panelElement('vending-settings');
         if (vendingSettings) {
             vendingSettings.hidden = this.currentPicker !== 'vending';
+        }
+        const rocketSettings = panelElement('rocket-settings');
+        if (rocketSettings) {
+            rocketSettings.hidden = this.currentPicker !== 'rocket';
         }
     }
 
@@ -475,6 +513,14 @@ class Game {
             return;
         }
 
+        if (this.currentPicker === 'rocket') {
+            if (!this.rocket) {
+                this.rocket = new RocketPicker(document.body, this.audioManager);
+            }
+            this.rocket.setParticipants(participants);
+            return;
+        }
+
         // Mode 3D
         if (!this.scene) {
             this.scene = new Scene(this.ovniDecor);
@@ -540,6 +586,10 @@ class Game {
         } else if (this.currentPicker === 'vending') {
             if (this.vending) {
                 this.vending.reset();
+            }
+        } else if (this.currentPicker === 'rocket') {
+            if (this.rocket) {
+                this.rocket.reset();
             }
         } else {
             // Mode 3D
@@ -622,6 +672,13 @@ class Game {
         if (this.currentPicker === 'vending') {
             if (this.vending) {
                 this.vending.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'rocket') {
+            if (this.rocket) {
+                this.rocket.setParticipants(participants);
             }
             return;
         }

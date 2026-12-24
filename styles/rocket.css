@@ -1,0 +1,493 @@
+/* ===== Sélecteur "Le lancement de fusées" ===== */
+
+/* --u : unité de taille des fusées (px) ; --horizon, --board-* et --hero-bottom sont aussi
+   calculés en JS (rocket.js), qui place les fusées à chaque image. */
+.rocket-picker {
+    --u: 12px;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #241a4d;
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.rocket-picker.is-clickable {
+    cursor: pointer;
+}
+
+/* ---------- Décor : crépuscule sur la base ---------- */
+
+.rk-sky {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(var(--horizon) + 4px);
+    background:
+        radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
+        radial-gradient(2px 2px at 27% 11%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 38% 34%, #ffe9c9, transparent),
+        radial-gradient(1.5px 1.5px at 52% 14%, #fff, transparent),
+        radial-gradient(2px 2px at 66% 27%, #cfe0ff, transparent),
+        radial-gradient(1.5px 1.5px at 74% 9%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 91% 36%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 6% 45%, #cfe0ff, transparent),
+        linear-gradient(180deg, #17123d 0%, #3b2470 38%, #8d3f86 66%, #e8745c 88%, #ffb169 100%);
+}
+
+.rk-moon,
+.rk-planet {
+    position: absolute;
+    border-radius: 50%;
+}
+
+.rk-moon {
+    right: 9%;
+    top: 17%;
+    width: clamp(60px, 9vw, 130px);
+    aspect-ratio: 1;
+    background:
+        radial-gradient(circle at 32% 36%, #d8cfb8 0 9%, transparent 10%),
+        radial-gradient(circle at 64% 28%, #d8cfb8 0 6%, transparent 7%),
+        radial-gradient(circle at 58% 66%, #d8cfb8 0 12%, transparent 13%),
+        #f6eed8;
+    box-shadow: 0 0 60px rgba(255, 240, 200, .45);
+}
+
+.rk-planet {
+    left: 9%;
+    top: 24%;
+    width: clamp(28px, 3.6vw, 52px);
+    aspect-ratio: 1;
+    background: linear-gradient(160deg, #7de0d2, #2b7f95 70%);
+}
+
+.rk-planet::after {
+    content: '';
+    position: absolute;
+    inset: 34% -45%;
+    border: 3px solid #ffd9a0;
+    border-radius: 50%;
+    transform: rotate(-18deg);
+}
+
+.rk-hills {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--horizon) - 60px);
+    height: 64px;
+    background:
+        radial-gradient(ellipse 22% 90% at 14% 100%, #5a2d63 98%, transparent),
+        radial-gradient(ellipse 28% 62% at 42% 100%, #6c3466 98%, transparent),
+        radial-gradient(ellipse 20% 100% at 73% 100%, #54295f 98%, transparent),
+        radial-gradient(ellipse 18% 56% at 95% 100%, #6c3466 98%, transparent);
+}
+
+.rk-ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--horizon);
+    bottom: 0;
+    background:
+        linear-gradient(180deg, rgba(255, 177, 105, .35), transparent 26%),
+        linear-gradient(180deg, #7a5468, #4a3754 45%, #30263f);
+}
+
+/* Pas de tir, sous chaque fusée : ancré au bas de la fusée */
+.rk-pads,
+.rk-stage {
+    position: absolute;
+    inset: 0;
+}
+
+.rk-pad {
+    position: absolute;
+    left: calc(var(--u) * -3.4);
+    top: calc(var(--u) * -.85);
+    width: calc(var(--u) * 6.8);
+    height: calc(var(--u) * 1.9);
+    border: calc(var(--u) * .16) solid #ffcf5c;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #1d1828 30%, #57506a 75%);
+    box-shadow: 0 calc(var(--u) * .35) 0 #241d31;
+}
+
+/* ---------- Fusées ---------- */
+
+/* Point d'ancrage (0 × 0) : le bas de la fusée, au centre */
+.rk-rocket {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.rk-body {
+    position: absolute;
+    left: calc(var(--u) * -3);
+    top: calc(var(--u) * -13);
+    width: calc(var(--u) * 6);
+    height: calc(var(--u) * 13);
+    transition: opacity .3s ease, transform .3s ease;
+}
+
+.rk-rocket.is-gone .rk-body {
+    opacity: 0;
+    transform: scale(.5);
+}
+
+.rk-hull {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke: #2a2140;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+}
+
+.rk-hull [fill^='rgba'] {
+    stroke: none;
+}
+
+.rk-paint {
+    fill: var(--hull);
+}
+
+.rk-window {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--u) * 3.3);
+    width: calc(var(--u) * 4);
+    height: calc(var(--u) * 4);
+    margin-left: calc(var(--u) * -2);
+    overflow: hidden;
+    border: calc(var(--u) * .3) solid #8f98ad;
+    border-radius: 50%;
+    background: var(--hull);
+    box-shadow: 0 0 0 calc(var(--u) * .1) #2a2140;
+}
+
+.rk-face,
+.rk-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.rk-face img {
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.rk-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: calc(var(--u) * 1.6);
+    font-weight: 900;
+}
+
+/* Reflet sur le hublot */
+.rk-window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: linear-gradient(125deg, rgba(255, 255, 255, .5) 0 16%, transparent 30%);
+}
+
+/* Moteur calé : de la suie sur la coque et sur la vitre */
+.is-sooty .rk-window::after {
+    background:
+        radial-gradient(circle at 22% 78%, rgba(25, 20, 30, .7), transparent 34%),
+        radial-gradient(circle at 84% 62%, rgba(25, 20, 30, .6), transparent 28%),
+        radial-gradient(circle at 66% 12%, rgba(25, 20, 30, .45), transparent 26%);
+}
+
+.is-sooty .rk-hull {
+    filter: brightness(.9) sepia(.25);
+}
+
+.rk-name {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--u) * 7.75);
+    box-sizing: border-box;
+    width: max-content;
+    min-width: calc(var(--u) * 4.32);
+    max-width: calc(var(--u) * 7.1);
+    padding: 0 calc(var(--u) * .25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--u) * 1.6);
+    border-radius: calc(var(--u) * .2);
+    background: #2a2140;
+    font-size: calc(var(--u) * 1);
+    font-weight: 800;
+    line-height: 1.2;
+    transform: translateX(-50%);
+}
+
+.rk-name span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Flamme, sous la tuyère */
+.rk-flame {
+    position: absolute;
+    left: calc(var(--u) * 1.7);
+    top: calc(var(--u) * 12.6);
+    width: calc(var(--u) * 2.6);
+    height: calc(var(--u) * 5);
+    opacity: 0;
+    transform: scaleY(.2);
+    transform-origin: 50% 0;
+    transition: opacity .1s linear, transform .2s ease-out;
+}
+
+.is-burning .rk-flame {
+    opacity: 1;
+    transform: scale(1.25, .34);
+}
+
+.is-burning.is-airborne .rk-flame {
+    transform: none;
+}
+
+.rk-flame i {
+    position: absolute;
+    inset: 0;
+    border-radius: 45% 45% 50% 50% / 18% 18% 82% 82%;
+    background:
+        radial-gradient(ellipse 34% 52% at 50% 18%, #fff, #fff3a8 60%, transparent 75%),
+        linear-gradient(180deg, #ffd43b, #ff8a1f 45%, rgba(240, 62, 30, .5) 78%, transparent);
+    transform-origin: 50% 0;
+    animation: rkFlame .11s linear infinite alternate;
+}
+
+@keyframes rkFlame {
+    from { transform: scale(1, .82); }
+    to { transform: scale(.86, 1.1); }
+}
+
+/* ---------- Panneau de contrôle et compte à rebours ---------- */
+
+.rk-board {
+    position: absolute;
+    left: 50%;
+    top: var(--board-top);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(620px, 100% - 24px);
+    height: var(--board-h);
+    border: 3px solid #4b4263;
+    border-radius: 12px;
+    background: #120d1f;
+    box-shadow: inset 0 0 20px rgba(255, 150, 60, .16), 0 10px 26px rgba(10, 5, 30, .4);
+    color: #ffb04d;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    text-shadow: 0 0 9px rgba(255, 160, 60, .7);
+    text-transform: uppercase;
+    transform: translateX(-50%);
+}
+
+.rk-board span {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.rk-count {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    z-index: 58;
+    color: #fff;
+    font-size: min(44vh, 60vw);
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 0 10px 50px rgba(20, 8, 50, .65);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.rk-count.is-word {
+    font-size: min(16vh, 12vw);
+}
+
+.rk-count.visible {
+    animation: rkCount .8s ease-out both;
+}
+
+@keyframes rkCount {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(1.7); }
+    22% { opacity: .92; transform: translate(-50%, -50%) scale(1); }
+    60% { opacity: .8; transform: translate(-50%, -50%) scale(.97); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(.8); }
+}
+
+/* ---------- Révélation ---------- */
+
+.rk-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    background: radial-gradient(circle at 50% 45%, rgba(36, 22, 76, .5), rgba(12, 8, 32, .86) 65%);
+    opacity: 0;
+    transition: opacity .35s ease;
+    pointer-events: none;
+}
+
+.is-party .rk-veil {
+    opacity: 1;
+}
+
+.rk-front {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+}
+
+.rk-smoke {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 55;
+    pointer-events: none;
+}
+
+.rk-plate {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--hero-bottom, 66%) + 26px);
+    z-index: 60;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(.9);
+    pointer-events: none;
+}
+
+.rk-plate.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: opacity .25s ease .2s, transform .4s cubic-bezier(.2, 1.4, .4, 1) .2s;
+}
+
+.rk-plate strong {
+    display: block;
+    overflow: hidden;
+    font-size: clamp(32px, 6.4vmin, 64px);
+    font-weight: 900;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, .7);
+    white-space: nowrap;
+}
+
+.rk-plate span {
+    color: #ffc27a;
+    font-size: clamp(14px, 2.3vmin, 21px);
+    font-weight: 600;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+}
+
+/* ---------- Textes ---------- */
+
+.rk-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(18, 12, 38, .8);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.rk-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.rk-message {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(18, 12, 38, .88);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.9);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.rk-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.rk-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.rk-message span {
+    color: rgba(255, 255, 255, .78);
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .rk-hint {
+        width: max-content;
+        font-size: 13px;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rk-flame i {
+        animation: none;
+    }
+}

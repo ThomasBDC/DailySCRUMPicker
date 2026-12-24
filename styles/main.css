@@ -837,20 +837,24 @@ select {
 
 /* ---------- Onglet Mode de jeu ---------- */
 
+/* Grille de tuiles : autant de colonnes que la largeur du panneau le permet */
 .picker-type-selector {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
     gap: 8px;
 }
 
 .mode-card {
     position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 14px;
-    padding: 14px;
+    gap: 6px;
+    padding: 10px 6px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface-2);
+    text-align: center;
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
@@ -880,18 +884,18 @@ select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     flex: 0 0 auto;
     border-radius: var(--radius);
     background: var(--surface-3);
-    font-size: 22px;
+    font-size: 20px;
 }
 
 .mode-text {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex: 1;
+    align-items: center;
 }
 
 .mode-title-row {
@@ -902,8 +906,9 @@ select {
 }
 
 .mode-text strong {
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 600;
+    line-height: 1.25;
 }
 
 .mode-badge {
@@ -922,9 +927,21 @@ select {
     line-height: 1;
 }
 
+/* La description n'est visible que pour le mode choisi, sous la grille (.mode-description),
+   et au survol de la tuile ; elle reste lue par les lecteurs d'écran */
 .mode-text small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.mode-description {
+    margin: 0;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.4;
 }
 

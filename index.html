@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="styles/claw.css">
     <link rel="stylesheet" href="styles/bowling.css">
     <link rel="stylesheet" href="styles/vending.css">
+    <link rel="stylesheet" href="styles/rocket.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -146,7 +147,14 @@
                         <span class="mode-icon">🥤</span>
                         <span class="mode-text"><strong>Le distributeur de boissons</strong><small>La machine tremble et une canette tombe… sauf si elle reste coincée : à vous de secouer !</small></span>
                     </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="rocket">
+                        <span class="mode-icon">🚀</span>
+                        <span class="mode-text"><strong>Le lancement de fusées</strong><small>Tout le monde décolle… sauf l'élu, dont le moteur tousse</small></span>
+                    </label>
                 </div>
+                <!-- Description du mode choisi, reprise de sa carte -->
+                <p id="mode-description" class="mode-description"></p>
 
                 <!-- Réglages propres au mode Enlèvement OVNI -->
                 <div id="ovni-settings" class="wheel-settings" hidden>
@@ -343,6 +351,35 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Pièce, tremblements, chute, coups dans la machine et pschitt</small></span>
                             <input type="checkbox" class="switch" id="vending-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode Le lancement de fusées -->
+                <div id="rocket-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du lancement de fusées</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="rocket-duration" class="field-label">Durée du tirage</label>
+                            <output class="setting-value" id="rocket-duration-value" for="rocket-duration"></output>
+                        </div>
+                        <input type="range" id="rocket-duration" class="range-field" min="4" max="20" step="1">
+                    </div>
+                    <p class="setting-hint">Du clic jusqu'à la panne de la dernière fusée, compte à rebours compris. Les photos sont recadrées automatiquement sur le visage.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Compte à rebours</strong><small>Sinon, les fusées décollent dès le clic</small></span>
+                            <input type="checkbox" class="switch" id="rocket-countdown-input">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant le lancement et quand la fusée en panne est désignée (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="rocket">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Compte à rebours, réacteurs et moteur qui tousse</small></span>
+                            <input type="checkbox" class="switch" id="rocket-sound-input">
                         </label>
                     </div>
                 </div>

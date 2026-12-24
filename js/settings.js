@@ -16,10 +16,11 @@ import { LINEUP_SOUND_KEY, ROW_SIZE_KEY, parseRowSize } from './lineupSettings.j
 import { CLAW_DURATION_KEY, CLAW_TRICKS_KEY, CLAW_SOUND_KEY, parseClawDuration } from './clawSettings.js';
 import { BOWLING_TITLE_KEY, BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLING_SOUND_KEY, parseBowlingTitle, parseBowlingDuration } from './bowlingSettings.js';
 import { VENDING_DURATION_KEY, VENDING_JAMS_KEY, VENDING_SOUND_KEY, parseVendingDuration } from './vendingSettings.js';
+import { ROCKET_COUNTDOWN_KEY, ROCKET_DURATION_KEY, ROCKET_SOUND_KEY, parseRocketDuration } from './rocketSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -217,6 +218,38 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du distributeur de boissons invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Durée du lancement de fusées, du clic (compte à rebours compris) à la panne, en secondes
+        name: 'rocketDuration',
+        storageKey: ROCKET_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseRocketDuration
+    },
+    {
+        // Compte à rebours du lancement de fusées, activé par défaut : seul « off » est stocké
+        name: 'rocketCountdown',
+        storageKey: ROCKET_COUNTDOWN_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage du compte à rebours du lancement de fusées invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Bruitages du lancement de fusées, activés par défaut : seul « off » est stocké
+        name: 'rocketSound',
+        storageKey: ROCKET_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du lancement de fusées invalide');
             return value ? null : false;
         }
     },
