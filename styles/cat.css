@@ -976,3 +976,25 @@
         animation: none !important;
     }
 }
+
+/* Aucune photo : un cadre à accrocher, visible seulement entre deux tirages */
+.ct-frame-empty {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed rgba(255, 255, 255, .55);
+    border-radius: 6px;
+    font-size: clamp(14px, 2.4vh, 22px);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.is-tunable .ct-frame-empty {
+    opacity: .55;
+}
+
+.is-tunable .ct-frame-empty:hover {
+    opacity: 1;
+}

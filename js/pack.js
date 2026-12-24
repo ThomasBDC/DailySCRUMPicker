@@ -6,6 +6,7 @@ import { resizeImage } from './image.js';
 import { announcePick, announceRoundReset } from './participants.js';
 import { PackSounds } from './packSounds.js';
 import { panelElement } from './configWindow.js';
+import { isExpress } from './express.js';
 
 // Niveaux de rareté, tirés au moment de la génération du paquet
 const RARITIES = [
@@ -634,6 +635,10 @@ export class PackOpeningPicker {
             this.packFloat = null;
             this.packEl = null;
             this.stackEl.classList.remove('entering');
+            if (isExpress()) {
+                this.revealAll();
+                return;
+            }
             this.state = 'cards';
             this.revealTop();
         }, 1150);
@@ -771,6 +776,13 @@ export class PackOpeningPicker {
         if (card.rarity.id === 'ultra' || card.rarity.id === 'crown') {
             this.fireConfetti(card.rarity);
         }
+    }
+
+    // Mode Express : l'ordre de passage s'affiche d'un coup, sans retourner les cartes une à une
+    revealAll() {
+        this.state = 'summary';
+        this.cards.forEach(card => announcePick(card.participant.id));
+        this.showSummary();
     }
 
     updateProgress() {

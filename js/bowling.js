@@ -9,6 +9,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { resizeImage } from './image.js';
 import { loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
@@ -745,10 +746,11 @@ export class BowlingPicker {
         this.refresh();
         this.audio?.playSelectionMusic('bowling');
         this.world.reset();
-        this.shot = this.planShot(chosenPin, this.duration);
+        const duration = drawTime(this.duration);
+        this.shot = this.planShot(chosenPin, duration);
         this.world.ball.active = true;
         this.view = 'follow';
-        if (!await this.wait(this.duration, run)) return;
+        if (!await this.wait(duration, run)) return;
         // L'onglet a pu être en arrière-plan : la partie est rejouée jusqu'ici avant la révélation
         this.tick();
         this.reveal(chosenPin, run);

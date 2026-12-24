@@ -12,6 +12,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
 import { COATS, STANDS_RATIO, fallenSvg, horseParts, horseSvg, poseHorse, standsImage } from './horseArt.js';
@@ -381,8 +382,8 @@ export class HorsePicker {
     layout() {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        // Sous les boutons du haut ; sur un écran étroit, le bandeau d'info passe sur deux lignes
-        const boardTop = w < 640 ? 132 : 72;
+        // Sous les boutons du haut
+        const boardTop = 72;
         const boardH = clamp(h * 0.07, 36, 60);
         const top = boardTop + boardH + 8;
         const bottom = h - 66;
@@ -1114,7 +1115,8 @@ export class HorsePicker {
         this.refresh();
         this.setBoard('À vos marques…');
         this.sounds.whinny();
-        const ready = Math.min(READY_TIME, this.duration * READY_SHARE);
+        const duration = drawTime(this.duration);
+        const ready = Math.min(READY_TIME, duration * READY_SHARE);
         const start = performance.now() + ready * 1000;
         if (!await this.wait(ready * 1000, run)) return;
 
@@ -1125,7 +1127,7 @@ export class HorsePicker {
         });
         this.sounds.bell();
         this.setBoard('Et c’est parti !');
-        this.gallop(winner, run, start, this.duration - ready, this.startSpot());
+        this.gallop(winner, run, start, duration - ready, this.startSpot());
     }
 
     // De la ligne de départ (ou de la dernière photo, avec `behind`) jusqu'à la ligne suivante, en
@@ -1232,7 +1234,7 @@ export class HorsePicker {
         this.setBoard('Et ça continue !');
         this.refresh();
         this.nextTalk = now + 500;
-        this.gallop(winner, run, now, this.duration, this.origin - this.cam, behind);
+        this.gallop(winner, run, now, drawTime(this.duration), this.origin - this.cam, behind);
     }
 
     // Plus personne : le dernier s'en va, et la caméra rejoint la ligne de départ du prochain tour

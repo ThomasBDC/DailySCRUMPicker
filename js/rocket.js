@@ -8,6 +8,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
 import { RocketSounds } from './rocketSounds.js';
@@ -277,8 +278,8 @@ export class RocketPicker {
     layout(animate) {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        // Sous les boutons du haut ; sur un écran étroit, le bandeau d'info passe sur deux lignes
-        const boardTop = w < 640 ? 132 : 72;
+        // Sous les boutons du haut
+        const boardTop = 72;
         const boardH = clamp(h * 0.075, 38, 64);
         const top = boardTop + boardH + 10;
         const bottom = h - 66;
@@ -731,7 +732,7 @@ export class RocketPicker {
         this.audio?.playSelectionMusic('rocket');
 
         const start = performance.now();
-        const total = this.duration;
+        const total = drawTime(this.duration);
         const pace = Math.min(1, total / FULL_TIME);
         const count = this.countdown ? Math.min(total * COUNT_SHARE, COUNT_MAX) : 0;
         const cough = clamp(total * COUGH_SHARE, COUGH_MIN * pace, COUGH_MAX);

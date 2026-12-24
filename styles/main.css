@@ -62,24 +62,6 @@ select {
 
 /* ---------- HUD (éléments flottants au-dessus de la scène) ---------- */
 
-.hud-pill {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    z-index: 1;
-    max-width: calc(100% - 300px);
-    padding: 10px 16px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--glass);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 500;
-    box-shadow: var(--shadow-md);
-}
-
 .top-actions {
     position: absolute;
     top: 16px;
@@ -1066,12 +1048,6 @@ select {
         width: 100%;
         border: none;
         border-radius: 0;
-    }
-
-    .hud-pill {
-        top: 72px;
-        left: 12px;
-        max-width: calc(100% - 24px);
     }
 
     .top-actions {

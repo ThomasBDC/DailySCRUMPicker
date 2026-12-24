@@ -2,6 +2,7 @@
 // encadrées, qui gardent leurs proportions. Les réglages sont dans catSettings.js.
 
 import { panelElement } from './configWindow.js';
+import { decorSpot, nextOption } from './quickBar.js';
 import { resizeImage } from './image.js';
 import {
     CAT_FRAMES_MAX, WEATHERS,
@@ -88,6 +89,10 @@ export class CatWall {
         this.frames = [];           // { el, img } de chaque photo
         this.view = null;
         this.setWeather(loadCatWeather());
+        decorSpot(this.window, {
+            text: () => `Météo : ${WEATHERS[this.weather]} · cliquez pour changer`,
+            action: () => nextOption(panelElement('cat-weather'))
+        });
         this.buildFrames();
         this.bindSettings();
     }
@@ -113,10 +118,33 @@ export class CatWall {
             img.onload = () => this.layout();
             img.src = src;
             node.appendChild(img);
+            decorSpot(node, { text: () => 'Cliquez pour changer cette photo', action: () => this.pickPhotos(i) });
             return { el: node, img };
         });
         this.layer.replaceChildren(...this.frames.map(frame => frame.el));
+        if (!this.photos.length) this.layer.appendChild(this.buildEmptyFrame());
         this.layout();
+    }
+
+    // Sans photo : un cadre en pointillé, visible entre deux tirages, pour en accrocher
+    buildEmptyFrame() {
+        this.emptyFrame = document.createElement('div');
+        this.emptyFrame.className = 'ct-frame-empty';
+        this.emptyFrame.textContent = '🖼️ +';
+        decorSpot(this.emptyFrame, { text: () => 'Cliquez pour accrocher des photos', action: () => this.pickPhotos() });
+        return this.emptyFrame;
+    }
+
+    // Choisit des photos depuis le décor : à la place de la photo `index`, ou en plus des autres.
+    // Le champ est créé ici : celui du panneau peut être dans une autre fenêtre, où le navigateur
+    // refuserait d'ouvrir le sélecteur de fichiers.
+    pickPhotos(index = null) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.multiple = index === null;
+        input.addEventListener('change', () => this.readPhotos([...(input.files || [])], index));
+        input.click();
     }
 
     // Place la fenêtre à gauche du chat et les cadres à droite. `view` : taille de l'écran et milieu
@@ -125,14 +153,21 @@ export class CatWall {
         if (!view) return;
         this.view = view;
         const { w, h, middle } = view;
-        // Sur un petit écran, le bandeau d'info prend place sous les boutons
-        const top = w <= 768 ? 136 : Math.max(78, h * 0.11);
+        // Sous les boutons du haut
+        const top = Math.max(78, h * 0.11);
         const size = Math.min(h * 0.36, w * 0.46);
         const left = Math.max(-h * 0.72, 16 - w / 2);
         Object.assign(this.window.style, { left: `${middle + left}px`, top: `${top}px`, width: `${size}px`, height: `${size}px` });
 
         const right = Math.min(h * 0.78, w / 2 - 16);
         const zone = { w: Math.min(h * 0.56, w * 0.42), h: Math.min(h * 0.262, w * 0.5) };
+        if (!this.photos.length && this.emptyFrame) {
+            const side = zone.h * 0.62;
+            Object.assign(this.emptyFrame.style, {
+                left: `${middle + right - (zone.w + side) / 2}px`, top: `${top + (zone.h - side) / 2}px`,
+                width: `${side}px`, height: `${side}px`
+            });
+        }
         const loaded = this.frames.filter(({ img }) => img.naturalWidth);
         const border = Math.max(6, zone.h * 0.055);
         const spots = arrangeFrames(loaded.map(({ img }) => img.naturalWidth / img.naturalHeight), zone, border, border * 1.1);
@@ -169,22 +204,32 @@ export class CatWall {
         if (!this.list || !this.add || !input) return;
         this.add.addEventListener('click', () => input.click());
         input.addEventListener('change', async () => {
-            const files = [...(input.files || [])].slice(0, CAT_FRAMES_MAX - this.photos.length);
+            const files = [...(input.files || [])];
             input.value = '';
-            const added = [];
-            let unreadable = 0;
-            for (const file of files) {
-                try {
-                    added.push(await resizeImage(file, PHOTO_MAX_SIZE));
-                } catch (error) {
-                    unreadable++;
-                    console.warn('Impossible de lire la photo :', error);
-                }
-            }
-            this.setPhotos([...this.photos, ...added].slice(0, CAT_FRAMES_MAX));
-            if (unreadable) this.warn('Ce fichier n\'est pas une image lisible.');
+            await this.readPhotos(files);
         });
         this.refreshList();
+    }
+
+    // Encadre des photos : à la place de la photo `index`, ou en plus des autres
+    async readPhotos(files, index = null) {
+        const room = index === null ? CAT_FRAMES_MAX - this.photos.length : 1;
+        const added = [];
+        let unreadable = 0;
+        for (const file of files.slice(0, room)) {
+            try {
+                added.push(await resizeImage(file, PHOTO_MAX_SIZE));
+            } catch (error) {
+                unreadable++;
+                console.warn('Impossible de lire la photo :', error);
+            }
+        }
+        if (added.length) {
+            this.setPhotos(index === null
+                ? [...this.photos, ...added].slice(0, CAT_FRAMES_MAX)
+                : this.photos.map((photo, i) => (i === index ? added[0] : photo)));
+        }
+        if (unreadable) this.warn('Ce fichier n\'est pas une image lisible.');
     }
 
     setPhotos(photos) {

@@ -4,6 +4,7 @@
 // dans le panneau de configuration, et exporté via SETTINGS dans settings.js.
 
 import { panelElement } from './configWindow.js';
+import { isExpress } from './express.js';
 
 // Probabilité d'un raté à chaque tirage : environ un par partie à huit, et souvent aucun
 const MISHAP_CHANCE = 0.12;
@@ -68,9 +69,10 @@ export class MishapQuota {
         return this.count;
     }
 
-    // Tire au sort s'il y a un raté pendant ce tirage : c'est rare, et jamais au-delà du maximum
+    // Tire au sort s'il y a un raté pendant ce tirage : c'est rare, jamais au-delà du maximum,
+    // et jamais en mode Express
     roll() {
-        return this.done() < this.max && Math.random() < MISHAP_CHANCE;
+        return !isExpress() && this.done() < this.max && Math.random() < MISHAP_CHANCE;
     }
 
     // À appeler quand un raté a vraiment lieu

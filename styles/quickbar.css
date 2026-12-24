@@ -1,0 +1,305 @@
+/* ===== Barre de réglages rapides (quickBar.js) ===== */
+
+/* <body> porte « is-tunable » au repos, quand la barre est en bas de l'écran */
+
+.quick-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    z-index: 9;
+    max-width: calc(100% - 24px);
+    color: var(--text);
+    font-family: var(--font);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 12px);
+    transition: opacity .2s ease, transform .3s var(--ease), visibility 0s .2s;
+}
+
+.quick-bar.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity .2s ease, transform .3s var(--ease);
+}
+
+/* L'élu est à l'écran : la barre se fait petite, à droite sous les boutons */
+.quick-bar.is-top {
+    top: 70px;
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    transform: none;
+}
+
+.quick-bar.is-top .quick-chip:not(.is-compact) {
+    padding: 0 10px;
+}
+
+.quick-bar.is-top .quick-chip:not(.is-range) .quick-label {
+    display: none;
+}
+
+.quick-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 5px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: rgba(18, 21, 28, .82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-md);
+    scrollbar-width: none;
+}
+
+.quick-sep {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin: 0 3px;
+    background: var(--border-strong);
+}
+
+.quick-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.quick-chip.is-compact {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+}
+
+.quick-chip:hover,
+.quick-chip.is-open {
+    background: rgba(255, 255, 255, .13);
+}
+
+.quick-chip[aria-disabled="true"] {
+    background: transparent;
+    opacity: .6;
+    cursor: default;
+}
+
+.quick-icon {
+    position: relative;
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* Réglage coupé : icône grise et barrée */
+.quick-chip.is-off {
+    color: var(--text-muted);
+}
+
+.quick-chip.is-off .quick-icon {
+    filter: grayscale(1);
+    opacity: .6;
+}
+
+.quick-chip.is-off .quick-icon::after {
+    content: '';
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: calc(50% - 1px);
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+    transform: rotate(-45deg);
+}
+
+.quick-express[aria-pressed="true"] {
+    background: linear-gradient(135deg, #ffd43b, #ff922b);
+    color: #2b1a00;
+}
+
+/* ---------- Menus ---------- */
+
+.quick-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+}
+
+.quick-menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    width: max-content;
+    min-width: 240px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-50%);
+}
+
+.quick-bar.is-top .quick-menu {
+    top: calc(100% + 10px);
+    bottom: auto;
+}
+
+.quick-choices {
+    display: grid;
+    gap: 4px;
+}
+
+.quick-choices.is-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.quick-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.quick-choice:hover {
+    background: var(--surface-3);
+}
+
+.quick-choice[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.quick-about {
+    box-sizing: content-box;
+    width: 0;
+    min-width: calc(100% - 8px);
+    min-height: 2.8em;
+    margin: 10px 4px 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.quick-note {
+    max-width: 520px;
+    margin: 10px 4px 0;
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+
+.quick-range-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Éléments du décor cliquables ---------- */
+
+.is-tunable .quick-spot {
+    cursor: pointer;
+    pointer-events: auto;
+    transition: filter .2s ease;
+}
+
+.is-tunable .quick-spot:hover {
+    filter: brightness(1.08) drop-shadow(0 0 10px rgba(255, 236, 150, .95));
+}
+
+.quick-tip {
+    position: fixed;
+    z-index: 9;
+    max-width: calc(100% - 16px);
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: rgba(18, 21, 28, .92);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+/* Réglage de la barre : son état, ce qu'il change, ce que fait le clic */
+.quick-tip.is-rich {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: max-content;
+    max-width: min(300px, calc(100% - 16px));
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-weight: 400;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.quick-tip.is-rich strong {
+    font-weight: 700;
+}
+
+.quick-tip.is-rich small {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.quick-tip.visible {
+    opacity: 1;
+}
+
+/* ---------- Place laissée par les modes ---------- */
+
+/* L'indication en bas de l'écran monte au-dessus de la barre */
+.is-tunable :is(.ct-hint, .cw-hint, .bw-hint, .vd-hint, .rk-hint, .hr-hint, .lu-hint, .tt-hint) {
+    bottom: 74px;
+}
+
+@media (max-width: 768px) {
+    .quick-row {
+        gap: 0;
+    }
+
+    .quick-chip:not(.is-compact) {
+        padding: 0 9px;
+    }
+
+    .quick-chip:not(.is-range) .quick-label {
+        display: none;
+    }
+
+    .quick-choices.is-modes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .quick-bar.is-top {
+        right: 12px;
+    }
+}

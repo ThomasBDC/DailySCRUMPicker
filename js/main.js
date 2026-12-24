@@ -19,6 +19,13 @@ import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
 import { loadSearchDuration, saveSearchDuration, formatSeconds, SEARCH_DURATION_MIN, SEARCH_DURATION_MAX, loadDecor, saveDecor } from './ovniSettings.js';
 import { CardsModal } from './cardsModal.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
+import { QuickBar } from './quickBar.js';
+
+// États des modes où aucun tirage n'est en cours : les réglages rapides sont accessibles
+const RESTING_STATES = ['empty', 'loading', 'filling', 'entering', 'racking', 'mixing', 'idle', 'done'];
+// Modes où le tirage suivant part dès qu'on renvoie l'élu : on règle pendant qu'il est à l'écran
+const CHAINED_MODES = ['lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat'];
 
 class Game {
     constructor() {
@@ -69,6 +76,9 @@ class Game {
         // Export / import de toute la configuration
         setupSettingsTransfer();
         
+        // Barre de réglages rapides, affichée entre deux tirages
+        this.quickBar = new QuickBar({ isRoundActive: () => this.participantManager.isRoundActive() });
+
         // Initialiser le bon mode dès le départ
         if (this.currentPicker === '3d') {
             this.scene = new Scene(this.ovniDecor);
@@ -169,6 +179,7 @@ class Game {
                 this.wheel.canvas.style.display = 'none';
             }
         }
+        this.quickBar.setMode(this.currentPicker);
 
         // Attendre que les participants soient configurés
         window.addEventListener('participantsReady', (event) => {
@@ -420,6 +431,7 @@ class Game {
             this.resetGame();
             this.createPersons(this.participantManager.participants);
         }
+        this.quickBar.setMode(type);
     }
 
     // Curseur « Durée de la recherche » et choix du décor du mode Enlèvement OVNI
@@ -889,7 +901,7 @@ class Game {
 
             // Tout le monde s'arrête, sauf l'élu qui détale sous le projecteur
             this.startSpotlightPhase();
-        }, this.searchDuration * 1000);
+        }, drawTime(this.searchDuration) * 1000);
     }
 
     startSpotlightPhase() {
@@ -1111,8 +1123,22 @@ class Game {
         }
     }
 
+    // Aucun tirage en cours dans le mode actuel : les réglages rapides sont accessibles
+    isResting() {
+        if (this.currentPicker === '3d') return !this.running && !this.spotlightPhase;
+        if (this.currentPicker === 'wheel') return !!this.wheel?.resting;
+        const picker = this[this.currentPicker];
+        return !!picker && (RESTING_STATES.includes(picker.state) || this.isPresenting(picker));
+    }
+
+    // Tirage terminé, l'élu est à l'écran, et le prochain clic lancera le tirage suivant
+    isPresenting(picker = this[this.currentPicker]) {
+        return CHAINED_MODES.includes(this.currentPicker) && picker?.state === 'reveal' && picker.revealReady;
+    }
+
     animate() {
         requestAnimationFrame(() => this.animate());
+        this.quickBar.setResting(this.isResting(), this.isPresenting());
         if (this.currentPicker === '3d' && this.scene) {
             this.update();
             this.scene.render();

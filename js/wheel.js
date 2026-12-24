@@ -2,6 +2,7 @@ import { announcePick } from './participants.js';
 import { resizeImage } from './image.js';
 import { UnsplashPicker } from './unsplash.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 
 export const WHEEL_SETTINGS_KEY = 'dsp_wheel_settings';
 // Image au centre de la roue : { src, credit: { name, url } | null }, stockée en JSON
@@ -165,6 +166,11 @@ export class WheelPicker {
 
     get spinning() {
         return !!this.spinState;
+    }
+
+    // Au repos : ni lancer en cours, ni gagnant affiché
+    get resting() {
+        return !this.spinState && !this.highlight;
     }
 
     // ---------- Mise en place ----------
@@ -507,7 +513,7 @@ export class WheelPicker {
         const layout = this.layout();
         if (layout.length === 0) return;
 
-        const s = this.settings;
+        const s = { ...this.settings, duration: drawTime(this.settings.duration) };
         const k = BRAKING[s.braking] || BRAKING.natural;
         const dir = fling ? Math.sign(fling) : 1;
         const back = !fling && s.windup ? -dir * WINDUP_ANGLE : 0;

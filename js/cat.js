@@ -8,7 +8,9 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime, isExpress } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
+import { decorSpot, setField } from './quickBar.js';
 import { formatSeconds } from './ovniSettings.js';
 import { CatRig } from './catRig.js';
 import { CatSounds } from './catSounds.js';
@@ -190,7 +192,22 @@ export class CatPicker {
         this.hint = find('.ct-hint');
         this.rig = new CatRig(find('.ct-cat.is-back'), find('.ct-cat.is-front'));
         this.wall = new CatWall(this.root);
+        this.root.querySelectorAll('.ct-cat').forEach(cat => decorSpot(cat, {
+            text: () => {
+                if (isExpress()) return 'Caprices coupés par le mode Express';
+                return this.tricks ? 'Caprices activés · cliquez pour un chat sage' : 'Chat sage · cliquez pour ses caprices';
+            },
+            action: () => this.toggleTricks()
+        }));
         this.container.appendChild(this.root);
+    }
+
+    // Clic sur le chat entre deux tirages : avec ou sans caprices. Il répond d'un miaulement.
+    toggleTricks() {
+        if (isExpress()) return;
+        setField(panelElement('cat-tricks-input'), !this.tricks);
+        this.sounds.unlock();
+        this.sounds.meow(this.tricks ? 1.3 : 0.9, 0.4);
     }
 
     bindEvents() {
@@ -729,7 +746,7 @@ export class CatPicker {
         this.napDue = trick === 'nap' ? pick(['sleep', 'doze']) : null;
 
         // La tasse bascule `duration` secondes après le clic (sans compter la sieste)
-        const total = this.duration * 1000;
+        const total = drawTime(this.duration) * 1000;
         const start = this.clock;
         this.napped = 0;
         const pushTime = clamp(total * 0.42, Math.min(PUSH_MIN, total * PUSH_SHARE), PUSH_MAX);

@@ -8,6 +8,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { formatSeconds } from './ovniSettings.js';
 import { randomMoves, inverseMoves, keepFaceScramble } from './rubikMoves.js';
 import {
@@ -328,8 +329,11 @@ export class RubikPicker {
             this.action();
         };
         this.onResize = () => this.resize();
+        // Le nombre de mouvements du mélange dépend de la durée du tirage
+        this.onExpress = () => { if (this.state === 'idle' && this.isVisible()) this.scramble(); };
         this.root.addEventListener('click', this.onClick);
         document.addEventListener('keydown', this.onKeyDown);
+        window.addEventListener('expressChanged', this.onExpress);
         window.addEventListener('resize', this.onResize);
     }
 
@@ -547,7 +551,7 @@ export class RubikPicker {
 
     // Nombre de mouvements du mélange : la résolution les rejoue à l'envers pendant la durée réglée
     moveCount() {
-        return clamp(Math.round(this.duration * MOVES_PER_SECOND), 10, 70);
+        return clamp(Math.round(drawTime(this.duration) * MOVES_PER_SECOND), 10, 70);
     }
 
     // Mélange le cube. La face de l'élu est tirée dès maintenant parmi les visages du cube :
@@ -725,6 +729,7 @@ export class RubikPicker {
         this.cancelMoves();
         this.root.removeEventListener('click', this.onClick);
         document.removeEventListener('keydown', this.onKeyDown);
+        window.removeEventListener('expressChanged', this.onExpress);
         window.removeEventListener('resize', this.onResize);
         this.faces.forEach((face) => {
             face.texture.dispose();
@@ -844,7 +849,7 @@ export class RubikPicker {
         });
         const total = weights.reduce((a, b) => a + b, 0);
         this.spinSpeed = 0.9;
-        const solved = await this.playMoves(moves, weights.map(w => (w / total) * this.duration));
+        const solved = await this.playMoves(moves, weights.map(w => (w / total) * drawTime(this.duration)));
         if (!solved || run !== this.run) return;
         this.history = [];
         this.turnToChosen(run);

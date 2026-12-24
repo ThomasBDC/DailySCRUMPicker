@@ -8,6 +8,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
 import { VendingSounds } from './vendingSounds.js';
@@ -283,8 +284,8 @@ export class VendingPicker {
     layout(animate, skip = null) {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        // Sous les boutons du haut ; sur un écran étroit, le bandeau d'info passe sur deux lignes
-        const top = w < 640 ? 128 : 72;
+        // Sous les boutons du haut
+        const top = 72;
         const cabH = Math.max(280, h - top - 64);
         const mh = clamp(cabH * 0.1, 40, 84);
         const trayH = clamp(cabH * 0.16, 54, 140);
@@ -681,7 +682,7 @@ export class VendingPicker {
         this.setLcd('Merci', '• • •');
 
         // La canette arrive dans le compartiment `duration` secondes après la pièce
-        const total = this.duration * 1000;
+        const total = drawTime(this.duration) * 1000;
         const serving = SPIRAL_TIME + FALL_TIME + TRAY_TIME;
         this.pace = Math.min(1, total / (SUSPENSE_MIN + serving));
         const suspense = total - serving * this.pace;

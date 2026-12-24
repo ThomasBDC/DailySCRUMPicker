@@ -11,6 +11,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { EXPRESS_PACE, isExpress } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
 import { headImage } from './headImage.js';
 import {
@@ -335,9 +336,14 @@ export class LineupPicker {
         return id;
     }
 
+    // Allure des animations : ce mode n'a pas de durée réglable, le mode Express les accélère
+    get pace() {
+        return isExpress() ? EXPRESS_PACE : 1;
+    }
+
     // Promesse résolue après `seconds` : false si le tirage a été annulé entre-temps
     wait(seconds, run) {
-        return new Promise(resolve => this.later(seconds * 1000, () => resolve(run === this.run)));
+        return new Promise(resolve => this.later(seconds * 1000 * this.pace, () => resolve(run === this.run)));
     }
 
     clearTimers() {
@@ -441,6 +447,8 @@ export class LineupPicker {
 
     // Le suspect marche jusqu'à (x, y)
     walk(suspect, x, y, duration, delay = 0) {
+        duration *= this.pace;
+        delay *= this.pace;
         suspect.el.style.setProperty('--walk', `${duration}ms`);
         suspect.el.style.transitionDelay = `${delay}ms`;
         clearTimeout(suspect.walkTimer);
@@ -916,6 +924,7 @@ export class LineupPicker {
     moveSpot(key, seconds) {
         const suspect = this.suspects.get(key);
         if (!suspect) return;
+        seconds *= this.pace;
         // Le rond de lumière suit les pieds du suspect, quel que soit son rang
         this.spot.style.transitionDuration = `${seconds}s, .3s`;
         this.spot.style.transform = `translateX(${suspect.x}px)`;

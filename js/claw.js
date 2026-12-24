@@ -7,6 +7,7 @@
 
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
 import {
@@ -428,8 +429,8 @@ export class ClawPicker {
     layout(animate, skip = null) {
         const w = window.innerWidth;
         const h = window.innerHeight;
-        // Sous les boutons du haut ; sur un écran étroit, le bandeau d'info passe sur deux lignes
-        const top = w < 640 ? 128 : 72;
+        // Sous les boutons du haut
+        const top = 72;
         const bottom = 64;
         const cabW = Math.max(240, Math.min(w - 24, 1400));
         const cabH = Math.max(260, h - top - bottom);
@@ -905,7 +906,7 @@ export class ClawPicker {
         if (!await this.wait(0.45, run)) return;
 
         // La pince part : elle lâchera l'élu dans la zone des gagnants `duration` secondes plus tard
-        const total = this.duration * 1000;
+        const total = drawTime(this.duration) * 1000;
         const toy = this.toys.get(chosenKey);
         this.clock = performance.now();
         const release = this.clock + total;

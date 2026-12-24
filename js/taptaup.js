@@ -6,6 +6,7 @@
 import { announcePick, announceRoundReset } from './participants.js';
 import { TapTaupeSounds } from './taptaupSounds.js';
 import { panelElement } from './configWindow.js';
+import { drawTime } from './express.js';
 import { formatSeconds } from './ovniSettings.js';
 import {
     loadGameDuration, saveGameDuration,
@@ -640,13 +641,13 @@ export class TapTaupePicker {
     }
 
     progress() {
-        return clamp((performance.now() - this.startTime) / (this.duration * 1000), 0, 1);
+        return clamp((performance.now() - this.startTime) / (drawTime(this.duration) * 1000), 0, 1);
     }
 
     // Pause avant le prochain coup : `interval`, ou juste ce qu'il faut pour que le coup gagnant tombe
     // à l'heure s'il ne reste plus le temps d'en rater un autre
     nextSwing(interval) {
-        const left = this.duration * 1000 - (performance.now() - this.startTime) - STRIKE_TIME;
+        const left = drawTime(this.duration) * 1000 - (performance.now() - this.startTime) - STRIKE_TIME;
         return left < interval + STRIKE_TIME + RECOVER_TIME ? Math.max(0, left) : interval;
     }
 
@@ -688,7 +689,7 @@ export class TapTaupePicker {
     // jusqu'au coup qui tombe à la fin de la durée réglée : celui-là fait mouche
     async hammerLoop(run) {
         if (!this.playing(run)) return;
-        const left = this.duration * 1000 - (performance.now() - this.startTime);
+        const left = drawTime(this.duration) * 1000 - (performance.now() - this.startTime);
         const success = left <= STRIKE_TIME + 30;
         let target;
         if (success) {
