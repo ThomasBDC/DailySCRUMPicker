@@ -14,7 +14,7 @@ import { GAME_DURATION_KEY, TAPTAUP_SOUND_KEY, parseGameDuration } from './tapta
 import { SOLVE_DURATION_KEY, RUBIK_SOUND_KEY, parseSolveDuration } from './rubikSettings.js';
 import { LINEUP_SOUND_KEY, ROW_SIZE_KEY, parseRowSize } from './lineupSettings.js';
 import { CLAW_DURATION_KEY, CLAW_TRICKS_KEY, CLAW_SOUND_KEY, parseClawDuration } from './clawSettings.js';
-import { BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLING_SOUND_KEY, parseBowlingDuration } from './bowlingSettings.js';
+import { BOWLING_TITLE_KEY, BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLING_SOUND_KEY, parseBowlingTitle, parseBowlingDuration } from './bowlingSettings.js';
 import { VENDING_DURATION_KEY, VENDING_JAMS_KEY, VENDING_SOUND_KEY, parseVendingDuration } from './vendingSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
@@ -151,6 +151,12 @@ export const SETTINGS = [
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages de la pince infernale invalide');
             return value ? null : false;
         }
+    },
+    {
+        // Titre de l'enseigne du bowling humain (« Bowling humain » sans réglage)
+        name: 'bowlingTitle',
+        storageKey: BOWLING_TITLE_KEY,
+        parse: parseBowlingTitle
     },
     {
         // Durée du bowling humain, du lancer à la révélation de la dernière quille debout, en secondes

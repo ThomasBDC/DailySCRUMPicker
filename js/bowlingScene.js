@@ -20,7 +20,6 @@ const CREAM = 0xfdf1d3;
 const RED = 0xc4302b;
 const TEAL = 0x2a9d94;
 export const SIGN_FONT = 'Lobster';
-export const TITLE = 'Bowling humain';
 
 const LANE_START = 26;             // z du bord de la piste, derrière la caméra
 const LANE_PITCH = LANE_W + 2 * GUTTER_W + 0.6;   // d'une piste à l'autre
@@ -504,8 +503,16 @@ export class PinFigure {
         this.photo = url;
         // Les initiales (ou la photo entière) en attendant le détourage
         this.setOval(null);
-        if (url) this.loadHead(url);
-        else this.setSkin(null);
+        this.settled = !url;
+        if (!url) {
+            this.setSkin(null);
+            return;
+        }
+        // `ready` : résolue quand la tête a pris sa forme définitive (détourée ou, à défaut, en ovale)
+        const ready = this.loadHead(url)
+            .catch(error => console.warn('Tête de la quille incomplète :', error))
+            .then(() => { if (this.ready === ready) this.settled = true; });
+        this.ready = ready;
     }
 
     // Photo centrée, puis recadrée sur le visage, puis tête détourée dès qu'elle est prête
@@ -574,7 +581,8 @@ export class PinFigure {
 // ---------- Salle ----------
 
 export class BowlingScene {
-    constructor(container) {
+    constructor(container, title) {
+        this.signText = title;     // titre de l'enseigne
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -719,7 +727,7 @@ export class BowlingScene {
         const [canvas] = canvas2d(2048, 720);
         this.signCanvas = canvas;
         this.signTexture = canvasTexture(canvas, this.anisotropy);
-        this.setSign(TITLE);
+        this.setSign(this.signText);
         const sign = new THREE.Mesh(
             new THREE.PlaneGeometry(LANE_PITCH, signHeight),
             new THREE.MeshBasicMaterial({ map: this.signTexture })

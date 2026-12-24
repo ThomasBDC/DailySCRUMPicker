@@ -8,6 +8,11 @@ export const BOWLING_DURATION_MIN = 3;
 export const BOWLING_DURATION_MAX = 20;
 export const BOWLING_DURATION_STEP = 1;
 
+// Titre de l'enseigne au-dessus de la piste (et de l'écran de chargement)
+export const BOWLING_TITLE_KEY = 'dsp_bowling_title';
+export const BOWLING_TITLE_DEFAULT = 'Bowling humain';
+export const BOWLING_TITLE_MAX_LENGTH = 40;
+
 // Image collée sur la boule (data URL) ; sans image, la boule est en résine marbrée
 export const BOWLING_BALL_IMAGE_KEY = 'dsp_bowling_ball_image';
 
@@ -43,6 +48,34 @@ export function saveBowlingDuration(seconds) {
     } catch (error) {
         console.warn("Erreur lors de la sauvegarde de la durée de l'animation du bowling :", error);
     }
+}
+
+// Valide un titre : null pour le titre par défaut (vide ou identique), erreur s'il est invalide
+export function parseBowlingTitle(value) {
+    if (value === null) return null;
+    if (typeof value !== 'string') throw new Error("Titre de l'enseigne du bowling humain invalide");
+    const title = value.trim().slice(0, BOWLING_TITLE_MAX_LENGTH).trim();
+    return title && title !== BOWLING_TITLE_DEFAULT ? title : null;
+}
+
+export function loadBowlingTitle() {
+    try {
+        return parseBowlingTitle(localStorage.getItem(BOWLING_TITLE_KEY)) ?? BOWLING_TITLE_DEFAULT;
+    } catch (_) {
+        return BOWLING_TITLE_DEFAULT;
+    }
+}
+
+// Seul un titre personnalisé est stocké. Renvoie le titre à afficher.
+export function saveBowlingTitle(text) {
+    const title = parseBowlingTitle(text);
+    try {
+        if (title === null) localStorage.removeItem(BOWLING_TITLE_KEY);
+        else localStorage.setItem(BOWLING_TITLE_KEY, title);
+    } catch (error) {
+        console.warn("Impossible de sauvegarder le titre de l'enseigne du bowling :", error);
+    }
+    return title ?? BOWLING_TITLE_DEFAULT;
 }
 
 export function loadBallImage() {

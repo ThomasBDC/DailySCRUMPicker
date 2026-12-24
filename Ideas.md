@@ -12,5 +12,5 @@ pour la machine a canets ça serait marron par exemple que parfois une canette r
 
 - 3. Le lancement de fusées.
 Tous les membres sont installés dans des petites fusées individuelles. Le compte à rebours commence. Les
-fusées décollent successivement, mais une seule atteint la planète de destination. Le personnage à bord est
+fusées décollent successivement, mais une seule ne décole pas, et le moteur de la machine tousse. Le personnage à bord est
 sélectionné et retiré du jeu.

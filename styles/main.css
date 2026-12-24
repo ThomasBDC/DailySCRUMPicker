@@ -943,7 +943,8 @@ select {
     gap: 8px;
 }
 
-.pack-settings .text-field {
+.pack-settings .text-field,
+.wheel-settings .text-field {
     flex: 0 0 auto;
 }
 

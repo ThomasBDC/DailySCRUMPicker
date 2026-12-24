@@ -11,12 +11,15 @@ import { panelElement } from './configWindow.js';
 import { resizeImage } from './image.js';
 import { loadFaceDetector } from './faceCrop.js';
 import { formatSeconds } from './ovniSettings.js';
-import { BowlingScene, PinFigure, TITLE } from './bowlingScene.js';
+import { BowlingScene, PinFigure } from './bowlingScene.js';
 import { BowlingWorld, PinBody, LANE_W, DECK_END, BALL_R, PIN_R, SIGN_BOTTOM } from './bowlingPhysics.js';
 import { BowlingSounds } from './bowlingSounds.js';
+import { BowlingLoader } from './bowlingLoader.js';
+import { cutoutModelProgress } from './headCutout.js';
 import {
     loadBowlingDuration, saveBowlingDuration,
     loadBallImage, saveBallImage,
+    loadBowlingTitle, saveBowlingTitle, BOWLING_TITLE_DEFAULT, BOWLING_TITLE_MAX_LENGTH,
     BOWLING_DURATION_MIN, BOWLING_DURATION_MAX, BOWLING_DURATION_STEP
 } from './bowlingSettings.js';
 
@@ -45,6 +48,11 @@ const LIFT_TIME = 0.5;
 const SWEEP_TIME = 0.9;
 const RACK_TIME = 0.95;
 
+// Chargement (ms)
+const LIST_DELAY = 200;            // attente de la liste des participants
+const SKIP_AFTER = 4000;           // on peut commencer sans attendre les têtes
+const HEADS_MAX = 25000;           // au-delà, la partie commence toute seule
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
@@ -68,6 +76,14 @@ function shuffle(array) {
         [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+}
+
+// Laisse le navigateur afficher la page avant un long calcul (ou continue si l'onglet est masqué)
+function nextPaint() {
+    return new Promise((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
+        setTimeout(resolve, 150);
+    });
 }
 
 // Places des quilles : triangle pointe vers le joueur (1, 2, 3, 4…), resserré s'il y a du monde
@@ -95,9 +111,10 @@ export class BowlingPicker {
         this.sounds = new BowlingSounds(() => !!audioManager?.isMuted);
         this.duration = loadBowlingDuration();
         this.ballImage = loadBallImage();
+        this.title = loadBowlingTitle();   // titre de l'enseigne
         this.list = [];             // participants à passer
         this.pins = new Map();      // clé → { key, figure, body, state, ... }
-        this.state = 'empty';       // empty | racking | idle | searching | reveal | returning | done
+        this.state = 'loading';     // loading | empty | racking | idle | searching | reveal | returning | done
         this.chosen = null;         // participant tiré
         this.revealReady = false;
         this.run = 0;               // incrémenté à chaque annulation : les étapes en cours s'arrêtent
@@ -110,19 +127,103 @@ export class BowlingPicker {
         this.frame = null;
 
         this.buildDom();
-        this.stage = new BowlingScene(this.root);
-        this.stage.setBallImage(this.ballImage);
+        this.stage = null;          // salle 3D, construite par load()
         this.world = new BowlingWorld();
         this.world.beforeStep = (time, dt) => this.stepShot(time, dt);
         this.world.onHit = (strength, byBall) => this.onHit(strength, byBall);
-        this.resetBall();
-        this.placeCamera(1);
         this.bindEvents();
         this.bindSettings();
         this.refresh();
-        this.startLoop();
-        // Le détecteur de visages se charge pendant que la salle s'affiche
+        this.load().catch((error) => {
+            console.error('Impossible de préparer la piste de bowling :', error);
+            this.loader?.fail();
+        });
+    }
+
+    // ---------- Chargement ----------
+
+    // Construit la salle derrière l'écran d'attente, puis attend que les têtes soient détourées.
+    // La construction et la première image figent la page : l'écran d'attente est affiché avant.
+    async load() {
+        this.loader = new BowlingLoader(this.root, this.title);
+        // Le détecteur de visages se télécharge pendant que la salle se construit
         loadFaceDetector();
+        await nextPaint();
+        if (this.disposed) return;
+
+        this.stage = new BowlingScene(this.root, this.title);
+        this.stage.setBallImage(this.ballImage);
+        this.resetBall();
+        this.placeCamera(1);
+        this.loader.setStep('room', 0.2);
+        await nextPaint();
+        if (this.disposed) return;
+
+        // À l'ouverture de la page, la liste arrive un peu après la création du mode
+        if (!this.list.length) await new Promise(resolve => setTimeout(resolve, LIST_DELAY));
+        if (this.disposed) return;
+
+        // Première image, machine comprise : le navigateur prépare tous les matériaux
+        this.rack(false);
+        this.stage.sweep.visible = true;
+        this.stage.plate.visible = true;
+        this.stage.render();
+        this.hideMachine();
+        this.loader.setStep('lights', 0.4);
+        await nextPaint();
+
+        await this.waitForHeads();
+        if (this.disposed) return;
+        this.loader.setStep('ready', 1);
+        this.stage.render();
+        await nextPaint();
+        if (this.disposed) return;
+
+        this.loader.close();
+        this.loader = null;
+        this.state = 'empty';
+        if (this.isVisible()) {
+            this.startLoop();
+            if (this.list.length) this.newRack();
+            else this.refresh();
+            return;
+        }
+        // Mode quitté pendant le chargement : tout est en place, sans animation ni bruit
+        this.rack(false);
+        this.state = this.list.length ? 'idle' : 'empty';
+        this.refresh();
+    }
+
+    // Attend que toutes les têtes soient prêtes, sauf si l'utilisateur préfère commencer tout de suite
+    async waitForHeads() {
+        let skipped = false;
+        const skip = new Promise((resolve) => {
+            this.skipLoading = () => {
+                skipped = true;
+                resolve();
+            };
+        });
+        const offer = setTimeout(() => this.loader?.offerSkip(), SKIP_AFTER);
+        const limit = setTimeout(this.skipLoading, HEADS_MAX);
+        // Le téléchargement du modèle (la première fois) compte pour la moitié de l'attente
+        const report = () => {
+            const heads = [...this.pins.values()].filter(pin => pin.figure.photo);
+            const done = heads.filter(pin => pin.figure.settled).length;
+            const model = done ? 1 : cutoutModelProgress();
+            this.loader?.setHeads(done, heads.length, 0.4 + 0.3 * model + 0.3 * (done / Math.max(1, heads.length)));
+        };
+        const ticker = setInterval(report, 200);
+        while (!skipped && !this.disposed) {
+            // La liste peut changer pendant l'attente
+            const pending = [...this.pins.values()].filter(pin => !pin.figure.settled);
+            if (!pending.length) break;
+            report();
+            await Promise.race([skip, ...pending.map(pin => pin.figure.ready)]);
+        }
+        clearTimeout(offer);
+        clearTimeout(limit);
+        clearInterval(ticker);
+        this.skipLoading = null;
     }
 
     // ---------- Structure ----------
@@ -158,14 +259,22 @@ export class BowlingPicker {
             this.sounds.unlock();
             this.action();
         };
-        this.onResize = () => this.stage.resize();
+        this.onResize = () => this.stage?.resize();
         this.root.addEventListener('click', this.onClick);
         document.addEventListener('keydown', this.onKeyDown);
         window.addEventListener('resize', this.onResize);
     }
 
-    // Réglages du mode (durée, image de la boule, bruitages) dans le panneau de configuration
+    // Réglages du mode (titre, durée, image de la boule, bruitages) dans le panneau de configuration
     bindSettings() {
+        const titleInput = panelElement('bowling-title-input');
+        if (titleInput) {
+            titleInput.maxLength = BOWLING_TITLE_MAX_LENGTH;
+            titleInput.placeholder = BOWLING_TITLE_DEFAULT;
+            titleInput.value = this.title === BOWLING_TITLE_DEFAULT ? '' : this.title;
+            titleInput.addEventListener('input', () => this.setTitle(titleInput.value));
+        }
+
         const input = panelElement('bowling-duration');
         const output = panelElement('bowling-duration-value');
         if (input) {
@@ -208,11 +317,18 @@ export class BowlingPicker {
         }
     }
 
+    setTitle(text) {
+        this.title = saveBowlingTitle(text);
+        this.loader?.setTitle(this.title);
+        // Pendant la révélation, l'enseigne porte le nom de l'élu : le titre y revient ensuite
+        if (!this.revealed) this.stage?.setSign(this.title);
+    }
+
     setBallImage(dataUrl) {
         this.ballImage = dataUrl;
         saveBallImage(dataUrl);
         this.updateBallThumb();
-        this.stage.setBallImage(dataUrl);
+        this.stage?.setBallImage(dataUrl);
     }
 
     updateBallThumb() {
@@ -225,6 +341,7 @@ export class BowlingPicker {
 
     show() {
         this.root.style.display = '';
+        if (this.state === 'loading') return;
         this.stage.resize();
         this.placeCamera(1);
         this.refresh();
@@ -408,6 +525,11 @@ export class BowlingPicker {
         const keys = new Set(this.list.map(participantKey));
         const chosenKey = this.chosen ? participantKey(this.chosen) : null;
 
+        if (this.state === 'loading') {
+            // Les quilles sont créées dès que la salle existe, pour préparer leurs têtes
+            if (this.stage) this.rack(false);
+            return;
+        }
         if (this.state === 'searching') {
             // L'élu n'est plus à tirer (absent, supprimé) : on recommence avec la piste à jour
             if (!keys.has(chosenKey)) this.abort();
@@ -446,6 +568,7 @@ export class BowlingPicker {
 
     // Remet la piste au repos (relance de partie, changement de mode)
     reset() {
+        if (this.state === 'loading') return;
         if (this.state === 'reveal' && this.chosen) {
             const key = participantKey(this.chosen);
             this.list = this.list.filter(p => participantKey(p) !== key);
@@ -454,6 +577,8 @@ export class BowlingPicker {
     }
 
     dispose() {
+        this.disposed = true;
+        this.skipLoading?.();
         this.run++;
         this.clearTimers();
         this.stopLoop();
@@ -463,14 +588,16 @@ export class BowlingPicker {
         window.removeEventListener('resize', this.onResize);
         this.pins.forEach(pin => pin.figure.dispose());
         this.pins.clear();
-        this.stage.dispose();
+        this.stage?.dispose();
         this.root.remove();
     }
 
     // ---------- Tirage ----------
 
     action() {
-        if (this.state === 'idle') {
+        if (this.state === 'loading') {
+            if (this.loader?.skippable) this.skipLoading?.();
+        } else if (this.state === 'idle') {
             this.search();
         } else if (this.state === 'reveal' && this.revealReady) {
             this.dismissChosen();
@@ -769,7 +896,7 @@ export class BowlingPicker {
     hideWinner() {
         this.winner.classList.remove('visible');
         this.revealed = null;
-        if (this.stage.signText !== TITLE) this.stage.setSign(TITLE);
+        if (this.stage.signText !== this.title) this.stage.setSign(this.title);
     }
 
     // Clic après la révélation : l'élu s'envole, la barre balaie la piste, puis la machine

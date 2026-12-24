@@ -23,18 +23,49 @@ const ZONE_SCALE = 3;          // côté de cette zone, en côtés de la boîte 
 const ZONE_RAISE = 0.12;       // la zone est centrée un peu au-dessus du visage
 const ACCESSORY_REACH = 0.32;  // les accessoires ne comptent que près du visage (part de la zone)
 const MIN_FACE_AREA = 0.01;    // part minimale de la zone occupée par le visage
+const MODEL_SIZE = 16.4e6;     // octets, si le serveur n'annonce pas la taille du modèle
 
 let segmenterPromise = null;
+let modelProgress = 0;         // part du modèle déjà téléchargée, de 0 à 1
 const cutouts = new Map();     // url → promesse du détourage
 let queue = Promise.resolve(); // un détourage à la fois, pour ne pas figer l'animation
+
+export function cutoutModelProgress() {
+    return modelProgress;
+}
+
+// Télécharge le modèle en suivant sa progression (servi par le cache du navigateur ensuite)
+async function downloadModel() {
+    const response = await fetch(MODEL_URL);
+    if (!response.ok) throw new Error(`Modèle de détourage indisponible (${response.status})`);
+    const total = Number(response.headers.get('content-length')) || MODEL_SIZE;
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        modelProgress = Math.min(1, received / total);
+    }
+    modelProgress = 1;
+    const model = new Uint8Array(received);
+    let offset = 0;
+    chunks.forEach((chunk) => {
+        model.set(chunk, offset);
+        offset += chunk.length;
+    });
+    return model;
+}
 
 function loadSegmenter() {
     if (!segmenterPromise) {
         segmenterPromise = (async () => {
             const { FilesetResolver, ImageSegmenter } = await import(VISION_URL);
-            const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+            const [fileset, model] = await Promise.all([FilesetResolver.forVisionTasks(WASM_URL), downloadModel()]);
             return ImageSegmenter.createFromOptions(fileset, {
-                baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
+                baseOptions: { modelAssetBuffer: model, delegate: 'CPU' },
                 runningMode: 'IMAGE',
                 outputCategoryMask: false,
                 outputConfidenceMasks: true
