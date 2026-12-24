@@ -765,34 +765,3 @@
         animation: none !important;
     }
 }
-
-/* ---------- Phrases, dans le panneau de configuration ---------- */
-
-.hr-phrases-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 290px;
-    margin: 8px 0;
-    overflow-y: auto;
-}
-
-.hr-phrases-list:empty {
-    display: none;
-}
-
-.hr-phrase-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.hr-phrase-row .text-field {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-}
-
-.hr-phrase-row .icon-button {
-    flex: none;
-}

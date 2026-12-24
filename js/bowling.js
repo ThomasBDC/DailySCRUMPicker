@@ -43,6 +43,7 @@ const LATE_GAP_MIN = 0.7;
 const LATE_GAP_MAX = 1.8;
 const LATE_FIRST = 0.9;            // de l'impact à la chute de la première retardataire
 const FALLOUT = 0.45;              // les quilles que personne n'a touchées tombent dans ce délai
+const FALLOUT_ROOM = 1.5;          // … si la révélation a lieu au moins ce temps après l'impact
 
 // L'élu quitte la piste en dansant pendant que la machine la range (s)
 const STAR_SPOT = { x: -1.3, z: 4 };   // où il finit sa danse, devant la piste, à l'opposé de la boule
@@ -773,7 +774,9 @@ export class BowlingPicker {
         const falls = late.map((pin, i) => ({ pin, at: impact + LATE_FIRST + i * gap }));
         // Celles que ni la boule ni une autre quille n'aurait touchées
         others.filter(pin => !late.includes(pin)).forEach((pin) => {
-            falls.push({ pin, at: impact + 0.12 + Math.random() * FALLOUT, soft: true });
+            // (plus tôt si la révélation suit de près l'impact)
+            const quick = Math.min(1, (duration - impact) / FALLOUT_ROOM);
+            falls.push({ pin, at: impact + (0.12 + Math.random() * FALLOUT) * quick, soft: true });
         });
         falls.sort((a, b) => a.at - b.at);
 

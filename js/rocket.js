@@ -38,11 +38,11 @@ const MIN_UNIT = 3;           // px
 
 // Chronologie du tirage (s), en part de la durée réglée
 const COUNT_SHARE = 0.36;     // compte à rebours
-const COUNT_MIN = 1.4;
 const COUNT_MAX = 4.5;
 const IGNITION = 0.6;         // sans compte à rebours : les moteurs chauffent avant le premier départ
 const COUGH_SHARE = 0.26;     // le moteur de l'élu tousse
 const COUGH_MIN = 1.1;
+const FULL_TIME = 4;          // tirage plus court : toutes les étapes s'accélèrent d'autant
 const COUGH_MAX = 2.6;
 const CLEAR_TIME = 0.45;      // la dernière fusée s'éloigne avant la première toux
 
@@ -732,8 +732,9 @@ export class RocketPicker {
 
         const start = performance.now();
         const total = this.duration;
-        const count = this.countdown ? clamp(total * COUNT_SHARE, COUNT_MIN, COUNT_MAX) : 0;
-        const cough = clamp(total * COUGH_SHARE, COUGH_MIN, COUGH_MAX);
+        const pace = Math.min(1, total / FULL_TIME);
+        const count = this.countdown ? Math.min(total * COUNT_SHARE, COUNT_MAX) : 0;
+        const cough = clamp(total * COUGH_SHARE, COUGH_MIN * pace, COUGH_MAX);
         // Attend l'heure `seconds` du tirage : les retards des minuteries ne s'accumulent pas
         const until = seconds => this.wait(start + seconds * 1000 - performance.now(), run);
 
@@ -757,8 +758,8 @@ export class RocketPicker {
 
         // Les autres partent une à une, de moins en moins vite pour faire durer le doute
         const others = shuffle([...this.rockets.values()].filter(other => other !== rocket));
-        const first = count ? count + 0.2 : IGNITION;
-        const span = Math.max(0, quiet - CLEAR_TIME - first);
+        const first = count ? count + 0.2 * pace : IGNITION * pace;
+        const span = Math.max(0, quiet - CLEAR_TIME * pace - first);
         for (let i = 0; i < others.length; i++) {
             const p = others.length > 1 ? i / (others.length - 1) : 1;
             if (!await until(first + span * (0.55 * p + 0.45 * p * p))) return;

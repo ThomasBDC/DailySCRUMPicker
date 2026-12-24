@@ -2,11 +2,12 @@
 // (et exportés via SETTINGS dans settings.js).
 
 import { PHRASES } from './horsePhrases.js';
+import { loadPhrases, parsePhrases, savePhrases } from './phrases.js';
 
 // Durée du tirage, du clic à l'arrivée du premier cheval (secondes)
 export const HORSE_DURATION_KEY = 'dsp_horse_duration';
 export const HORSE_DURATION_DEFAULT = 10;
-export const HORSE_DURATION_MIN = 2;
+export const HORSE_DURATION_MIN = 1;
 export const HORSE_DURATION_MAX = 25;
 export const HORSE_DURATION_STEP = 1;
 
@@ -15,8 +16,6 @@ export const HORSE_TALK_KEY = 'dsp_horse_talk';
 
 // Phrases des chevaux : { moment: [phrases] }, seuls les moments modifiés sont stockés (JSON)
 export const HORSE_PHRASES_KEY = 'dsp_horse_phrases';
-export const PHRASE_MAX_LENGTH = 90;
-export const PHRASE_MAX_COUNT = 60;      // par moment
 
 // Bruitages (cloche, galop, hennissements), activés par défaut : seul « off » est stocké
 export const HORSE_SOUND_KEY = 'dsp_horse_sound';
@@ -86,39 +85,7 @@ export function saveHorseSound(enabled) {
     }
 }
 
-// Valide des phrases importées : null si ce sont toutes celles d'origine, erreur si elles sont invalides
-export function parseHorsePhrases(value) {
-    if (value === null) return null;
-    if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Phrases des chevaux invalides');
-    const changed = {};
-    Object.keys(PHRASES).forEach((mood) => {
-        const list = value[mood];
-        if (list === undefined) return;
-        if (!Array.isArray(list) || list.some(phrase => typeof phrase !== 'string')) throw new Error('Phrases des chevaux invalides');
-        const clean = list.map(phrase => phrase.trim().slice(0, PHRASE_MAX_LENGTH)).filter(Boolean).slice(0, PHRASE_MAX_COUNT);
-        if (JSON.stringify(clean) !== JSON.stringify(PHRASES[mood])) changed[mood] = clean;
-    });
-    return Object.keys(changed).length ? changed : null;
-}
-
-// Toutes les listes : celles de l'utilisateur, ou celles d'origine
-export function loadHorsePhrases() {
-    let changed = null;
-    try {
-        const raw = localStorage.getItem(HORSE_PHRASES_KEY);
-        if (raw !== null) changed = parseHorsePhrases(JSON.parse(raw));
-    } catch (_) {
-        // Valeur illisible : phrases d'origine
-    }
-    return Object.fromEntries(Object.keys(PHRASES).map(mood => [mood, [...(changed?.[mood] ?? PHRASES[mood])]]));
-}
-
-export function saveHorsePhrases(phrases) {
-    try {
-        const changed = parseHorsePhrases(phrases);
-        if (changed) localStorage.setItem(HORSE_PHRASES_KEY, JSON.stringify(changed));
-        else localStorage.removeItem(HORSE_PHRASES_KEY);
-    } catch (error) {
-        console.warn('Impossible de sauvegarder les phrases des chevaux :', error);
-    }
-}
+// Phrases des chevaux (voir phrases.js)
+export const parseHorsePhrases = value => parsePhrases(value, PHRASES, 'Phrases des chevaux');
+export const loadHorsePhrases = () => loadPhrases(HORSE_PHRASES_KEY, PHRASES);
+export const saveHorsePhrases = phrases => savePhrases(HORSE_PHRASES_KEY, phrases, PHRASES);

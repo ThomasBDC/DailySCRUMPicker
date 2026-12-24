@@ -18,10 +18,14 @@ import { BOWLING_TITLE_KEY, BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLIN
 import { VENDING_DURATION_KEY, VENDING_JAMS_KEY, VENDING_SOUND_KEY, parseVendingDuration } from './vendingSettings.js';
 import { ROCKET_COUNTDOWN_KEY, ROCKET_DURATION_KEY, ROCKET_SOUND_KEY, parseRocketDuration } from './rocketSettings.js';
 import { HORSE_DURATION_KEY, HORSE_PHRASES_KEY, HORSE_SOUND_KEY, HORSE_TALK_KEY, parseHorseDuration, parseHorsePhrases } from './horseSettings.js';
+import {
+    CAT_DURATION_KEY, CAT_FRAMES_KEY, CAT_FRAMES_MAX, CAT_PHRASES_KEY, CAT_SOUND_KEY, CAT_TRICKS_KEY, CAT_WEATHER_KEY,
+    parseCatDuration, parseCatPhrases, parseCatWeather
+} from './catSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -291,6 +295,64 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages de la course à élimination invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Durée du tirage du chat sur la table, du clic à la chute de la tasse, en secondes
+        name: 'catDuration',
+        storageKey: CAT_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseCatDuration
+    },
+    {
+        // Caprices du chat (feintes et siestes), activés par défaut : seul « off » est stocké
+        name: 'catTricks',
+        storageKey: CAT_TRICKS_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des caprices du chat invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Ce qui se dit dans le chat sur la table : { moment: [phrases] }, seuls les moments modifiés sont stockés
+        name: 'catPhrases',
+        storageKey: CAT_PHRASES_KEY,
+        read: raw => JSON.parse(raw),
+        write: value => JSON.stringify(value),
+        parse: parseCatPhrases
+    },
+    {
+        // Météo derrière la fenêtre du chat sur la table (grand soleil par défaut)
+        name: 'catWeather',
+        storageKey: CAT_WEATHER_KEY,
+        parse: parseCatWeather
+    },
+    {
+        // Photos encadrées au mur du chat sur la table (trois au plus)
+        name: 'catFrames',
+        storageKey: CAT_FRAMES_KEY,
+        read: raw => JSON.parse(raw),
+        write: value => JSON.stringify(value),
+        parse: value => {
+            if (value === null) return null;
+            if (!Array.isArray(value) || !value.every(isImageUrl)) throw new Error('Photos encadrées du chat sur la table invalides');
+            return value.length ? value.slice(0, CAT_FRAMES_MAX) : null;
+        }
+    },
+    {
+        // Bruitages du chat sur la table, activés par défaut : seul « off » est stocké
+        name: 'catSound',
+        storageKey: CAT_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du chat sur la table invalide');
             return value ? null : false;
         }
     },

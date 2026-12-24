@@ -4,7 +4,7 @@
 // Durée de l'animation, du clic jusqu'à la révélation de la dernière quille debout (secondes)
 export const BOWLING_DURATION_KEY = 'dsp_bowling_duration';
 export const BOWLING_DURATION_DEFAULT = 7;
-export const BOWLING_DURATION_MIN = 3;
+export const BOWLING_DURATION_MIN = 1;
 export const BOWLING_DURATION_MAX = 20;
 export const BOWLING_DURATION_STEP = 1;
 

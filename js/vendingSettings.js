@@ -5,7 +5,7 @@
 // sans compter le temps passé à secouer la machine si la canette se coince
 export const VENDING_DURATION_KEY = 'dsp_vending_duration';
 export const VENDING_DURATION_DEFAULT = 5;
-export const VENDING_DURATION_MIN = 2;
+export const VENDING_DURATION_MIN = 1;
 export const VENDING_DURATION_MAX = 15;
 export const VENDING_DURATION_STEP = 1;
 

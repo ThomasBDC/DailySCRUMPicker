@@ -105,6 +105,7 @@ export class VendingPicker {
         this.chosen = null;         // participant tiré
         this.revealReady = false;
         this.wasStuck = false;
+        this.pace = 1;              // < 1 : la canette est servie plus vite, pour les durées éclair
         this.shakesLeft = 0;
         this.lastShake = 0;
         this.shakeSide = 1;
@@ -678,7 +679,10 @@ export class VendingPicker {
         this.setLcd('Merci', '• • •');
 
         // La canette arrive dans le compartiment `duration` secondes après la pièce
-        const suspense = Math.max(SUSPENSE_MIN, this.duration * 1000 - SPIRAL_TIME - FALL_TIME - TRAY_TIME);
+        const total = this.duration * 1000;
+        const serving = SPIRAL_TIME + FALL_TIME + TRAY_TIME;
+        this.pace = Math.min(1, total / (SUSPENSE_MIN + serving));
+        const suspense = total - serving * this.pace;
         if (!await this.tremble(can, suspense, run)) return;
         if (!await this.dispense(can, run)) return;
         if (this.jams && Math.random() < JAM_CHANCE) this.jam(can);
@@ -722,10 +726,11 @@ export class VendingPicker {
     async dispense(can, run) {
         this.root.classList.remove('is-shaking');
         this.coils.children[can.slot]?.classList.add('is-turning');
-        this.sounds.motor(SPIRAL_TIME / 1000);
+        const spiral = SPIRAL_TIME * this.pace;
+        this.sounds.motor(spiral / 1000);
         const { x, y } = this.slotAt(can.slot);
-        this.moveCan(can, x, y + 0.3 * this.unit, 0, 1.12, SPIRAL_TIME, 'linear');
-        if (!await this.wait(SPIRAL_TIME, run)) return false;
+        this.moveCan(can, x, y + 0.3 * this.unit, 0, 1.12, spiral, 'linear');
+        if (!await this.wait(spiral, run)) return false;
         this.coils.children[can.slot]?.classList.remove('is-turning');
         return true;
     }
@@ -803,8 +808,8 @@ export class VendingPicker {
         this.light(null);
         this.setLayer(can, 'drop');
         void can.el.offsetWidth;
-        this.moveCan(can, can.x, this.glassH + CAN_H * u, side * 70, 1.1, FALL_TIME, EASE_FALL);
-        if (!await this.wait(FALL_TIME, run)) return;
+        this.moveCan(can, can.x, this.glassH + CAN_H * u, side * 70, 1.1, FALL_TIME * this.pace, EASE_FALL);
+        if (!await this.wait(FALL_TIME * this.pace, run)) return;
 
         // Dans le compartiment, la canette est couchée et réduite si besoin pour y tenir
         const scale = Math.min(1, (this.trayH * 0.72) / (CAN_W * this.unit));
@@ -812,8 +817,8 @@ export class VendingPicker {
         const x = clamp(can.x, half, Math.max(half, this.glassW - half));
         this.setLayer(can, 'tray');
         this.moveCan(can, x, -CAN_H * this.unit * scale, side * 60, scale);
-        this.moveCan(can, x, this.trayH - (CAN_W / 2) * this.unit * scale - 6, side * 90, scale, TRAY_TIME, EASE_FALL);
-        if (!await this.wait(TRAY_TIME, run)) return;
+        this.moveCan(can, x, this.trayH - (CAN_W / 2) * this.unit * scale - 6, side * 90, scale, TRAY_TIME * this.pace, EASE_FALL);
+        if (!await this.wait(TRAY_TIME * this.pace, run)) return;
         this.sounds.clunk();
         this.kick(side, 0.25);
         this.reveal(can, run);

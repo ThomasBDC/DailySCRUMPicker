@@ -40,6 +40,7 @@ const IDLE_SPEED = 0.12;          // rad/s
 const WINDUP_ANGLE = 0.22;        // rad
 const WINDUP_TIME = 0.45;         // s
 const SETTLE_TIME = 0.7;          // s
+const EXTRAS_SHARE = 0.23;        // élan et rebond : au plus cette part de la durée réglée, pour les tours éclair
 const HIGHLIGHT_TIME = 1.1;       // s avant l'ouverture de la modale
 const SEGMENT_ANIM_TIME = 0.55;   // s pour qu'une part apparaisse / disparaisse
 const FLING_MIN_SPEED = 2.5;      // rad/s pour qu'un geste lance la roue
@@ -510,7 +511,7 @@ export class WheelPicker {
         const k = BRAKING[s.braking] || BRAKING.natural;
         const dir = fling ? Math.sign(fling) : 1;
         const back = !fling && s.windup ? -dir * WINDUP_ANGLE : 0;
-        const windupTime = back ? WINDUP_TIME : 0;
+        const windupTime = back ? Math.min(WINDUP_TIME, s.duration * EXTRAS_SHARE) : 0;
 
         // Le gagnant est tiré au sort équitablement, puis on calcule où arrêter la roue
         const target = layout[Math.floor(Math.random() * layout.length)];
@@ -548,7 +549,7 @@ export class WheelPicker {
             finalAngle,
             duration,
             k,
-            settleTime: overshoot ? SETTLE_TIME : 0,
+            settleTime: overshoot ? Math.min(SETTLE_TIME, s.duration * EXTRAS_SHARE) : 0,
         };
         this.audioManager?.playSelectionMusic('wheel');
     }

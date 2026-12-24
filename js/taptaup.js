@@ -34,6 +34,8 @@ const ANGLE_RAISED = 38;
 const SPAWN_INTERVAL = [520, 190]; // ms entre deux sorties
 const UP_TIME = [950, 480];        // ms passées dehors
 const SWING_INTERVAL = [650, 260]; // ms de pause entre deux coups (ratés)
+const STRIKE_TIME = 350;           // ms, du marteau qui vise à l'impact
+const RECOVER_TIME = 280;          // ms, de l'impact au marteau de nouveau levé
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -641,6 +643,13 @@ export class TapTaupePicker {
         return clamp((performance.now() - this.startTime) / (this.duration * 1000), 0, 1);
     }
 
+    // Pause avant le prochain coup : `interval`, ou juste ce qu'il faut pour que le coup gagnant tombe
+    // à l'heure s'il ne reste plus le temps d'en rater un autre
+    nextSwing(interval) {
+        const left = this.duration * 1000 - (performance.now() - this.startTime) - STRIKE_TIME;
+        return left < interval + STRIKE_TIME + RECOVER_TIME ? Math.max(0, left) : interval;
+    }
+
     startGame() {
         if (this.state !== 'idle' || this.burrows.length === 0) return;
         const run = ++this.run;
@@ -655,7 +664,7 @@ export class TapTaupePicker {
         this.rotateHammer(ANGLE_RAISED, 0);
         this.aimAt(pick(this.burrows), 'hole', 450);
         this.later(() => this.spawnLoop(run), 250);
-        this.later(() => this.hammerLoop(run), 600);
+        this.later(() => this.hammerLoop(run), this.nextSwing(600));
     }
 
     playing(run) {
@@ -676,10 +685,11 @@ export class TapTaupePicker {
     }
 
     // Le marteau tape sans relâche et les taupes esquivent au dernier moment,
-    // jusqu'à ce que la durée de la partie soit écoulée : le coup suivant fait mouche
+    // jusqu'au coup qui tombe à la fin de la durée réglée : celui-là fait mouche
     async hammerLoop(run) {
         if (!this.playing(run)) return;
-        const success = this.progress() >= 1;
+        const left = this.duration * 1000 - (performance.now() - this.startTime);
+        const success = left <= STRIKE_TIME + 30;
         let target;
         if (success) {
             // L'élu, tiré au sort, sort (ou reste dehors) et n'esquivera pas
@@ -722,7 +732,7 @@ export class TapTaupePicker {
                 if (this.playing(run) && !target.up) this.moleUp(target, 420);
             }, 120);
         }
-        this.later(() => this.hammerLoop(run), lerp(SWING_INTERVAL[0], SWING_INTERVAL[1], this.progress()) * random(0.7, 1.3));
+        this.later(() => this.hammerLoop(run), this.nextSwing(lerp(SWING_INTERVAL[0], SWING_INTERVAL[1], this.progress()) * random(0.7, 1.3)));
     }
 
     // Touché : la partie s'arrête sur l'élu

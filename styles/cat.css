@@ -1,0 +1,978 @@
+/* ===== Sélecteur "Le chat sur la table" ===== */
+
+/* La scène (.ct-world) fait plus d'un écran de haut : la table, puis le sol en dessous.
+   Les dimensions (--edge : bord de la table, --floor : haut du sol, --m : largeur d'une tasse,
+   --wreck : largeur de la tasse brisée…) et la caméra sont calculées en JS (cat.js). */
+.cat-picker {
+    --m: 100px;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #3d6f70;
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cat-picker.is-clickable {
+    cursor: pointer;
+}
+
+.ct-world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--table-w);
+    height: var(--world-h);
+    transform-origin: 0 0;
+}
+
+.ct-world > * {
+    position: absolute;
+}
+
+/* ---------- Décor ---------- */
+
+/* Le décor déborde largement : la caméra se recentre sur la tasse qui tombe */
+.ct-wall,
+.ct-under,
+.ct-floor,
+.ct-table,
+.ct-apron {
+    left: calc(var(--w) * -.75);
+    right: calc(var(--w) * -.75);
+}
+
+.ct-wall {
+    top: -60px;
+    height: calc(var(--edge) + 60px);
+    background:
+        linear-gradient(rgba(12, 20, 46, var(--dim)), rgba(12, 20, 46, var(--dim))),
+        radial-gradient(ellipse 55% 80% at 38% 40%, var(--glow), transparent 70%),
+        radial-gradient(circle at 24px 24px, rgba(255, 255, 255, .09) 0 4px, transparent 5px) 0 0 / 48px 48px,
+        linear-gradient(180deg, #3f7f80, #6fb0a6 75%, #5c9c94);
+}
+
+/* Position et taille calculées en JS (catWall.js) */
+.ct-window {
+    border: calc(var(--h) * .014) solid #fdf6e6;
+    border-radius: 8px;
+    background: #fdf6e6;
+    box-shadow: 0 10px 26px rgba(20, 50, 50, .35);
+}
+
+/* Croisillons */
+.ct-window::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#fdf6e6, #fdf6e6) 50% 0 / 8px 100% no-repeat,
+        linear-gradient(#fdf6e6, #fdf6e6) 0 48% / 100% 8px no-repeat;
+    box-shadow: inset 0 0 22px rgba(255, 255, 255, .35);
+}
+
+/* Rebord */
+.ct-window i {
+    position: absolute;
+    left: -8%;
+    right: -8%;
+    bottom: -9%;
+    height: 7%;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #fffaf0, #dccfb6);
+    box-shadow: 0 6px 10px rgba(20, 50, 50, .3);
+}
+
+/* ---------- Météo (data-weather sur .cat-picker) ---------- */
+
+/* --sky : ciel ; --land : teinte des collines ; --glow : lumière sur le mur ; --dim : pièce assombrie */
+.cat-picker {
+    --sky: linear-gradient(180deg, #8fd0f5, #ffe3bd);
+    --land: none;
+    --glow: rgba(255, 244, 205, .5);
+    --dim: 0;
+}
+
+.ct-sky {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--sky);
+}
+
+.ct-sky b {
+    position: absolute;
+    inset: 0;
+    display: none;
+}
+
+.ct-sky .ct-hills {
+    display: block;
+    background:
+        radial-gradient(ellipse 40% 26% at 22% 102%, #7fae6c 98%, transparent),
+        radial-gradient(ellipse 60% 34% at 80% 106%, #94c17b 98%, transparent);
+    filter: var(--land);
+}
+
+/* Soleil, ou lune */
+[data-weather="sun"] .ct-orb {
+    display: block;
+    background: radial-gradient(circle at 72% 30%, #fff8d8 0 9%, rgba(255, 233, 160, .7) 10%, transparent 34%);
+}
+
+/* Nuages : deux bancs identiques qui se suivent, pour défiler sans raccord */
+[data-weather="clouds"] .ct-clouds,
+[data-weather="rain"] .ct-clouds,
+[data-weather="storm"] .ct-clouds,
+[data-weather="snow"] .ct-clouds {
+    --cloud: #fff;
+    display: block;
+    right: -100%;
+    background:
+        radial-gradient(ellipse 15% 9% at 20% 22%, var(--cloud) 96%, transparent),
+        radial-gradient(ellipse 10% 12% at 24% 15%, var(--cloud) 96%, transparent),
+        radial-gradient(ellipse 9% 9% at 14% 18%, var(--cloud) 96%, transparent),
+        radial-gradient(ellipse 19% 9% at 66% 34%, var(--cloud) 96%, transparent),
+        radial-gradient(ellipse 12% 13% at 70% 25%, var(--cloud) 96%, transparent),
+        radial-gradient(ellipse 10% 9% at 58% 29%, var(--cloud) 96%, transparent);
+    background-size: 50% 100%;
+    animation: ctDrift 38s linear infinite;
+}
+
+@keyframes ctDrift {
+    to { transform: translateX(-50%); }
+}
+
+[data-weather="clouds"] {
+    --sky: linear-gradient(180deg, #86b4d6, #dbe6ea);
+    --glow: rgba(235, 244, 246, .32);
+    --dim: .06;
+}
+
+[data-weather="rain"] {
+    --sky: linear-gradient(180deg, #6f8596, #a9b8bf);
+    --land: saturate(.6) brightness(.78);
+    --glow: rgba(200, 220, 228, .22);
+    --dim: .16;
+}
+
+[data-weather="rain"] .ct-clouds {
+    --cloud: #8c9ca8;
+    animation-duration: 26s;
+}
+
+[data-weather="storm"] {
+    --sky: linear-gradient(180deg, #2c3448, #616b80);
+    --land: saturate(.5) brightness(.48);
+    --glow: rgba(150, 165, 210, .16);
+    --dim: .34;
+}
+
+[data-weather="storm"] .ct-clouds {
+    --cloud: #454e63;
+    animation-duration: 18s;
+}
+
+[data-weather="rain"] .ct-drops,
+[data-weather="storm"] .ct-drops {
+    display: block;
+    inset: -40% -20%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='150' stroke='%23e1f0ff' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 12v20' opacity='.8'/%3E%3Cpath d='M17 78v15' opacity='.5'/%3E%3Cpath d='M27 36v24' opacity='.7'/%3E%3Cpath d='M38 118v18' opacity='.8'/%3E%3Cpath d='M47 62v14' opacity='.5'/%3E%3Cpath d='M55 6v18' opacity='.6'/%3E%3Cpath d='M63 94v24' opacity='.8'/%3E%3Cpath d='M72 44v16' opacity='.5'/%3E%3Cpath d='M81 126v20' opacity='.7'/%3E%3Cpath d='M89 72v18' opacity='.6'/%3E%3Cpath d='M33 88v12' opacity='.4'/%3E%3Cpath d='M76 14v13' opacity='.4'/%3E%3C/svg%3E");
+    transform: rotate(9deg);
+    animation: ctRain .5s linear infinite;
+}
+
+[data-weather="storm"] .ct-drops {
+    transform: rotate(17deg);
+    animation-duration: .34s;
+}
+
+@keyframes ctRain {
+    to { background-position: 0 150px; }
+}
+
+/* Un éclair de temps en temps, bref et doux */
+[data-weather="storm"] .ct-flash {
+    display: block;
+    background:
+        linear-gradient(#fffbe0, #fffbe0) 0 0 / 0 0 no-repeat,
+        radial-gradient(ellipse 80% 70% at 66% 20%, rgba(235, 238, 255, .85), rgba(190, 200, 255, .3));
+    opacity: 0;
+    animation: ctFlash 9s linear infinite;
+}
+
+[data-weather="storm"] .ct-flash::after {
+    content: '';
+    position: absolute;
+    left: 58%;
+    top: 24%;
+    width: 17%;
+    height: 48%;
+    background: #fff6c2;
+    clip-path: polygon(48% 0, 100% 0, 66% 38%, 94% 38%, 22% 100%, 42% 54%, 8% 54%);
+}
+
+@keyframes ctFlash {
+    0%, 61% { opacity: 0; }
+    62% { opacity: .9; }
+    65% { opacity: .55; }
+    70%, 100% { opacity: 0; }
+}
+
+[data-weather="snow"] {
+    --sky: linear-gradient(180deg, #a9bccb, #e9eef1);
+    --land: saturate(.08) brightness(1.55);
+    --glow: rgba(236, 246, 255, .42);
+    --dim: .04;
+}
+
+[data-weather="snow"] .ct-clouds {
+    --cloud: #dfe7ec;
+}
+
+[data-weather="snow"] .ct-drops {
+    display: block;
+    top: -20%;
+    background:
+        radial-gradient(circle, #fff 0 3px, transparent 4px) 0 0 / 58px 66px,
+        radial-gradient(circle, #fff 0 2px, transparent 3px) 26px 20px / 43px 52px,
+        radial-gradient(circle, rgba(255, 255, 255, .85) 0 1.5px, transparent 2.5px) 9px 34px / 31px 37px;
+    animation: ctSnow 7s linear infinite;
+}
+
+@keyframes ctSnow {
+    to { background-position: 58px 264px, -17px 228px, 40px 145px; }
+}
+
+[data-weather="fog"] {
+    --sky: linear-gradient(180deg, #b9c4c7, #dfe3e0);
+    --land: saturate(.3) brightness(1.1) opacity(.45);
+    --glow: rgba(230, 236, 236, .26);
+    --dim: .08;
+}
+
+[data-weather="fog"] .ct-mist {
+    display: block;
+    inset: 0 -60%;
+    background:
+        radial-gradient(ellipse 42% 13% at 30% 62%, rgba(255, 255, 255, .9), transparent),
+        radial-gradient(ellipse 48% 15% at 70% 78%, rgba(255, 255, 255, .85), transparent),
+        radial-gradient(ellipse 38% 11% at 58% 42%, rgba(255, 255, 255, .7), transparent);
+    animation: ctMist 16s ease-in-out infinite alternate;
+}
+
+@keyframes ctMist {
+    from { transform: translateX(-13%); }
+    to { transform: translateX(13%); }
+}
+
+[data-weather="night"] {
+    --sky: linear-gradient(180deg, #0c1538, #33457e);
+    --land: saturate(.6) brightness(.32);
+    --glow: rgba(140, 165, 235, .2);
+    --dim: .42;
+}
+
+[data-weather="night"] .ct-orb {
+    display: block;
+    background: radial-gradient(circle at 73% 26%, #fdf6d8 0 8%, rgba(253, 246, 216, .25) 9%, transparent 26%);
+}
+
+/* Le creux du croissant de lune */
+[data-weather="night"] .ct-orb::after {
+    content: '';
+    position: absolute;
+    left: 60%;
+    top: 15%;
+    width: 19%;
+    height: 19%;
+    border-radius: 50%;
+    background: #1a2650;
+}
+
+[data-weather="night"] .ct-mist {
+    display: block;
+    background:
+        radial-gradient(circle at 12% 16%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 27% 34%, #fff 0 1px, transparent 2px),
+        radial-gradient(circle at 38% 11%, #fff 0 2px, transparent 3px),
+        radial-gradient(circle at 56% 40%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 18% 60%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 88% 52%, #fff 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 44% 62%, #fff 0 1px, transparent 2px),
+        radial-gradient(circle at 92% 12%, #fff 0 1px, transparent 2px);
+    animation: ctTwinkle 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes ctTwinkle {
+    from { opacity: .55; }
+}
+
+/* ---------- Cadres (position et taille des photos calculées en JS, catWall.js) ---------- */
+
+.ct-frames {
+    left: 0;
+    top: 0;
+}
+
+.ct-frame {
+    position: absolute;
+    padding: var(--border);
+    border-radius: 3px;
+    background: linear-gradient(135deg, #e9c877, #a97a2b 48%, #dcb862 52%, #8a5f1d);
+    box-shadow:
+        0 8px 16px rgba(20, 40, 40, .4),
+        inset 0 0 0 1px rgba(255, 255, 255, .25);
+    transform: rotate(var(--tilt));
+}
+
+.ct-frame.is-style-2 {
+    background: linear-gradient(135deg, #7a4a2b, #4c2a15 60%, #6b3f22);
+}
+
+.ct-frame.is-style-3 {
+    background: linear-gradient(135deg, #3a3f47, #1d2025 60%, #33383f);
+}
+
+.ct-frame img {
+    display: block;
+    box-shadow: 0 0 0 2px rgba(255, 250, 238, .9);
+}
+
+/* Reflet du verre, et ombre du cadre sur la photo */
+.ct-frame::after {
+    content: '';
+    position: absolute;
+    inset: var(--border);
+    background: linear-gradient(120deg, rgba(255, 255, 255, .22), transparent 32%);
+    box-shadow: inset 0 3px 7px rgba(0, 0, 0, .4);
+}
+
+.ct-shelf {
+    left: calc(var(--table-w) / 2 + var(--h) * .3);
+    top: calc(var(--h) * .5);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-evenly;
+    width: calc(var(--h) * .4);
+    height: 0;
+    border-bottom: calc(var(--h) * .014) solid #a8683c;
+    filter: drop-shadow(0 8px 6px rgba(20, 50, 50, .3));
+}
+
+.ct-shelf i {
+    position: relative;
+    flex: none;
+    width: calc(var(--h) * .06);
+    height: calc(var(--h) * .055);
+    border-radius: 3px 3px 10px 10px;
+    background: linear-gradient(90deg, #e07a4f, #b9552f);
+}
+
+.ct-pot::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 92%;
+    width: 150%;
+    height: 130%;
+    background:
+        radial-gradient(ellipse 22% 50% at 50% 50%, #3f8f4f 98%, transparent),
+        radial-gradient(ellipse 20% 42% at 27% 58%, #58ab62 98%, transparent),
+        radial-gradient(ellipse 20% 42% at 73% 58%, #4c9d58 98%, transparent);
+    transform: translateX(-50%);
+}
+
+.ct-shelf .is-small {
+    width: calc(var(--h) * .042);
+    height: calc(var(--h) * .038);
+    background: linear-gradient(90deg, #f0d98a, #c9a94c);
+}
+
+/* Bocal de croquettes */
+.ct-shelf .ct-jar {
+    height: calc(var(--h) * .085);
+    border-radius: 6px 6px 8px 8px;
+    background:
+        linear-gradient(180deg, #d9534f 0 18%, transparent 18%),
+        radial-gradient(circle at 6px 6px, #a4622f 0 4px, transparent 5px) 0 100% / 12px 12px,
+        rgba(255, 255, 255, .45);
+}
+
+.ct-under {
+    top: var(--edge);
+    height: calc(var(--floor) - var(--edge));
+    border-bottom: calc(var(--h) * .03) solid #e9dcc3;
+    background:
+        linear-gradient(180deg, rgba(10, 25, 28, .72), rgba(10, 25, 28, .2)),
+        radial-gradient(circle at 24px 24px, rgba(255, 255, 255, .09) 0 4px, transparent 5px) 0 0 / 48px 48px,
+        #5c9c94;
+}
+
+.ct-floor {
+    top: var(--floor);
+    bottom: -80px;
+    background:
+        linear-gradient(180deg, rgba(30, 12, 4, .5), transparent 45%),
+        repeating-linear-gradient(90deg, rgba(60, 28, 10, .35) 0 2px, transparent 2px 170px),
+        repeating-linear-gradient(180deg, rgba(60, 28, 10, .4) 0 2px, transparent 2px 46px),
+        linear-gradient(180deg, #a56a3d, #c98a55);
+}
+
+.ct-leg {
+    top: calc(var(--edge) + 10px);
+    width: calc(var(--h) * .045);
+    height: calc(var(--floor) - var(--edge) + var(--h) * .06);
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(90deg, #7b4524, #a3623a 45%, #6b3a1d);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, .35);
+}
+
+.ct-leg.is-left {
+    left: 2%;
+}
+
+.ct-leg.is-right {
+    right: 2%;
+}
+
+.ct-table {
+    top: calc(var(--edge) - var(--depth));
+    height: var(--depth);
+    background:
+        linear-gradient(180deg, rgba(70, 30, 8, .28), transparent 40%),
+        repeating-linear-gradient(180deg, rgba(120, 66, 28, .16) 0 2px, transparent 2px 17px, rgba(120, 66, 28, .1) 17px 18px, transparent 18px 29px),
+        linear-gradient(180deg, #c98d55, #e3ad72);
+    box-shadow: 0 -2px 0 rgba(70, 30, 8, .35);
+}
+
+.ct-apron {
+    top: var(--edge);
+    height: calc(var(--h) * .038);
+    background: linear-gradient(180deg, #f0c48f 0 12%, #a9683a 14%, #8a5029);
+    box-shadow: 0 10px 18px rgba(0, 0, 0, .35);
+}
+
+.ct-ring {
+    position: absolute;
+    left: calc(var(--m) * -.42);
+    top: calc(var(--m) * -.19);
+    width: calc(var(--m) * .84);
+    height: calc(var(--m) * .18);
+    border: calc(var(--m) * .028) solid rgba(94, 48, 18, .45);
+    border-radius: 50%;
+    -webkit-mask: conic-gradient(from var(--gap), transparent 0 28deg, #000 40deg);
+    mask: conic-gradient(from var(--gap), transparent 0 28deg, #000 40deg);
+}
+
+.ct-debris i {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    clip-path: polygon(8% 20%, 62% 0, 100% 55%, 40% 100%);
+}
+
+/* ---------- Chat ---------- */
+
+.ct-cat {
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* ---------- Tasses (dimensions en em : 1em = 1/5 de leur largeur) ---------- */
+
+.ct-mugs,
+.ct-rings,
+.ct-fall,
+.ct-debris {
+    left: 0;
+    top: 0;
+}
+
+.ct-mug {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--m);
+    height: calc(var(--m) * 1.08);
+    font-size: calc(var(--m) / 5);
+    transition: opacity .3s ease;
+}
+
+.ct-mug.is-gone {
+    opacity: 0;
+}
+
+/* Ombre sur la table */
+.ct-mug::before {
+    content: '';
+    position: absolute;
+    left: -4%;
+    right: -18%;
+    bottom: -4%;
+    height: 14%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(50, 20, 4, .5), transparent);
+}
+
+.ct-mug.is-falling::before,
+.ct-piece::before {
+    display: none;
+}
+
+.ct-cup-box {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 100%;
+}
+
+.ct-cup {
+    position: absolute;
+    inset: 6% 0 0;
+    border-radius: .3em .3em 1.1em 1.1em / .3em .3em .9em .9em;
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, .12), transparent 18%, rgba(255, 255, 255, .38) 28%, transparent 42%, rgba(0, 0, 0, .06) 72%, rgba(0, 0, 0, .3)),
+        var(--glaze);
+    box-shadow: inset 0 -.25em .3em rgba(0, 0, 0, .18);
+}
+
+.ct-handle {
+    position: absolute;
+    left: 91%;
+    top: 26%;
+    width: 1.7em;
+    height: 2.7em;
+    border: .52em solid var(--shade);
+    border-left-width: .3em;
+    border-radius: .3em 1.4em 1.4em .3em;
+}
+
+.ct-rim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1%;
+    height: 14%;
+    border: .16em solid var(--glaze);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 85%, #7a4a26 0 45%, #4d2a12 70%);
+    box-shadow: 0 .05em .1em rgba(0, 0, 0, .35), inset 0 .1em .15em rgba(0, 0, 0, .5);
+}
+
+.ct-face {
+    position: absolute;
+    left: 50%;
+    top: 12%;
+    width: 2.95em;
+    height: 2.95em;
+    overflow: hidden;
+    border: .14em solid #fff;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 .06em .2em rgba(0, 0, 0, .35);
+    transform: translateX(-50%);
+}
+
+.ct-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
+}
+
+.ct-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    background: linear-gradient(160deg, #35506b, #1f3145);
+    color: #fff;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+.ct-name {
+    position: absolute;
+    left: .15em;
+    right: .15em;
+    bottom: 5%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.15em;
+    border-radius: .3em;
+    background: rgba(255, 255, 255, .92);
+    color: #2b1a10;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.ct-name span {
+    overflow: hidden;
+    max-width: 100%;
+    padding: .1em .15em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ct-steam i {
+    position: absolute;
+    left: 34%;
+    bottom: 100%;
+    width: .5em;
+    height: 1.9em;
+    border-radius: 50%;
+    background: linear-gradient(0deg, rgba(255, 255, 255, .55), transparent);
+    filter: blur(.12em);
+    opacity: 0;
+    animation: ctSteam 3s ease-in-out var(--delay) infinite;
+}
+
+.ct-steam i + i {
+    left: 56%;
+    animation-delay: calc(var(--delay) - 1.4s);
+}
+
+.ct-mug.is-falling .ct-steam {
+    display: none;
+}
+
+@keyframes ctSteam {
+    0% { opacity: 0; transform: translate(0, .5em) scaleY(.6); }
+    40% { opacity: .8; }
+    100% { opacity: 0; transform: translate(.35em, -.9em) scale(1.3, 1.15); }
+}
+
+/* ---------- Casse ---------- */
+
+.ct-wreck {
+    --m: var(--wreck);
+    position: absolute;
+    top: var(--wreck-y);
+    width: 0;
+    height: 0;
+}
+
+.ct-piece-holder {
+    position: absolute;
+    left: calc(var(--m) / -2);
+    top: calc(var(--m) * -1.08);
+    width: var(--m);
+    height: calc(var(--m) * 1.08);
+    /* Tranche claire de la porcelaine cassée, puis ombre portée */
+    filter:
+        drop-shadow(calc(var(--m) * .014) calc(var(--m) * .01) 0 #fff7ea)
+        drop-shadow(0 calc(var(--m) * .02) calc(var(--m) * .02) rgba(30, 10, 0, .45));
+}
+
+.ct-puddle {
+    position: absolute;
+    left: calc(var(--m) * -1.3);
+    top: calc(var(--m) * -.2);
+    width: calc(var(--m) * 2.6);
+    height: calc(var(--m) * .46);
+    /* Plusieurs flaques qui se rejoignent, et un reflet */
+    background:
+        radial-gradient(ellipse 16% 7% at 30% 46%, rgba(255, 235, 205, .4) 60%, transparent),
+        radial-gradient(ellipse 34% 42% at 50% 46%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 22% 30% at 25% 56%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 20% 26% at 74% 38%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 15% 20% at 66% 72%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 5% 9% at 93% 52%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 4% 7% at 3.5% 42%, #5f3415 98%, transparent),
+        radial-gradient(ellipse 3% 6% at 42% 94%, #5f3415 98%, transparent);
+    animation: ctPuddle .9s cubic-bezier(.1, .8, .3, 1) both;
+}
+
+@keyframes ctPuddle {
+    from { transform: scale(.15); }
+}
+
+.ct-drop {
+    position: absolute;
+    left: 0;
+    top: calc(var(--m) * -.2);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: #6b3a16;
+    opacity: 0;
+    animation: ctDrop .75s cubic-bezier(.15, .7, .6, 1);
+}
+
+@keyframes ctDrop {
+    0% { opacity: 1; transform: translate(0, 0); }
+    55% { opacity: 1; transform: translate(calc(var(--dx) * .7), var(--dy)); }
+    100% { opacity: 0; transform: translate(var(--dx), calc(var(--m) * .3)); }
+}
+
+/* ---------- Bulles et appels ---------- */
+
+.ct-bubble {
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    color: #2b1a10;
+    font-size: clamp(15px, 2.3vmin, 22px);
+    font-weight: 700;
+    line-height: 1.2;
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+.ct-bubble.visible {
+    opacity: 1;
+}
+
+.ct-bubble span {
+    position: absolute;
+    left: 0;
+    bottom: 12px;
+    width: max-content;
+    max-width: min(300px, 70vw);
+    padding: 9px 15px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+    text-align: center;
+    transform: translateX(-50%);
+}
+
+.ct-bubble span::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    border: 9px solid transparent;
+    border-top-color: #fff;
+    border-bottom: 0;
+    transform: translateX(-50%);
+}
+
+.ct-bubble.is-beside span {
+    bottom: auto;
+    left: 12px;
+    top: 0;
+    transform: translateY(-50%);
+}
+
+.ct-bubble.is-beside span::after {
+    left: -9px;
+    top: 50%;
+    border: 9px solid transparent;
+    border-right-color: #fff;
+    border-left: 0;
+    transform: translateY(-50%);
+}
+
+.ct-bubble.is-under span {
+    top: 12px;
+    bottom: auto;
+}
+
+.ct-bubble.is-under span::after {
+    top: -9px;
+    border: 9px solid transparent;
+    border-bottom-color: #fff;
+    border-top: 0;
+}
+
+.ct-zzz {
+    left: 0;
+    top: 0;
+    display: none;
+    font-size: clamp(20px, 4.4vmin, 42px);
+    font-weight: 800;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, .45);
+    pointer-events: none;
+}
+
+.is-asleep .ct-zzz {
+    display: block;
+}
+
+.ct-zzz i {
+    position: absolute;
+    bottom: 0;
+    opacity: 0;
+    animation: ctZzz 2.7s linear infinite;
+}
+
+.ct-zzz i:nth-child(2) {
+    animation-delay: .9s;
+}
+
+.ct-zzz i:nth-child(3) {
+    animation-delay: 1.8s;
+}
+
+@keyframes ctZzz {
+    0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+    20% { opacity: 1; }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(1.6em, -2.6em) rotate(14deg) scale(1.3); }
+}
+
+.ct-call {
+    color: #fff;
+    font-size: clamp(24px, 5vmin, 46px);
+    font-weight: 800;
+    text-shadow: 0 0 6px rgba(0, 0, 0, .55), 0 4px 0 rgba(0, 0, 0, .35);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ct-call.is-loud {
+    color: #ffe14d;
+    font-size: clamp(34px, 8vmin, 76px);
+}
+
+.ct-call.visible {
+    animation: ctCall .9s ease-out;
+}
+
+@keyframes ctCall {
+    0% { opacity: 0; transform: translate(-50%, 20px) rotate(-6deg) scale(.5); }
+    18% { opacity: 1; transform: translate(-50%, 0) rotate(-6deg) scale(1.12); }
+    30%, 70% { opacity: 1; transform: translate(-50%, 0) rotate(-6deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -14px) rotate(-6deg) scale(1); }
+}
+
+/* ---------- Textes ---------- */
+
+.ct-plate {
+    position: absolute;
+    left: 50%;
+    bottom: 58px;
+    z-index: 34;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 8px 28px 12px;
+    border-radius: 18px;
+    background: rgba(38, 18, 8, .82);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .4);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(.9);
+    pointer-events: none;
+}
+
+.ct-plate.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: opacity .25s ease .2s, transform .4s cubic-bezier(.2, 1.4, .4, 1) .2s;
+}
+
+.ct-plate strong {
+    display: block;
+    overflow: hidden;
+    font: 400 clamp(32px, 6.4vmin, 64px) / 1.2 'Lobster', 'Inter', cursive;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ct-plate span {
+    color: #ffd9a8;
+    font-size: clamp(14px, 2.1vmin, 19px);
+    font-weight: 600;
+}
+
+.ct-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(38, 18, 8, .8);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+}
+
+.ct-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.ct-hint.is-urgent {
+    background: #d6293e;
+    animation: ctNudge .5s ease-in-out infinite alternate;
+}
+
+@keyframes ctNudge {
+    from { transform: translate(calc(-50% - 5px), 0); }
+    to { transform: translate(calc(-50% + 5px), 0); }
+}
+
+.ct-message {
+    position: absolute;
+    left: 50%;
+    top: 81%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 30px;
+    border-radius: 18px;
+    background: rgba(38, 18, 8, .84);
+    box-shadow: 0 16px 44px rgba(0, 0, 0, .4);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.94);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.ct-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.ct-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.ct-message span {
+    color: rgba(255, 255, 255, .75);
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .ct-hint {
+        width: max-content;
+        font-size: 13px;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cat-picker *,
+    .cat-picker *::before,
+    .cat-picker *::after {
+        animation: none !important;
+    }
+}

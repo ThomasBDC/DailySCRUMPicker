@@ -12,6 +12,7 @@ import { BowlingPicker } from './bowling.js';
 import { VendingPicker } from './vending.js';
 import { RocketPicker } from './rocket.js';
 import { HorsePicker } from './horse.js';
+import { CatPicker } from './cat.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -42,6 +43,7 @@ class Game {
         this.vending = null;
         this.rocket = null;
         this.horse = null;
+        this.cat = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -152,6 +154,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'cat') {
+            this.cat = new CatPicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -187,6 +194,8 @@ class Game {
                 this.rocket.setParticipants(event.detail);
             } else if (this.currentPicker === 'horse' && this.horse) {
                 this.horse.setParticipants(event.detail);
+            } else if (this.currentPicker === 'cat' && this.cat) {
+                this.cat.setParticipants(event.detail);
             }
         });
         
@@ -250,7 +259,23 @@ class Game {
         if (this.horse && type !== 'horse') {
             this.horse.hide();
         }
-        if (type === 'horse') {
+        if (this.cat && type !== 'cat') {
+            this.cat.hide();
+        }
+        if (type === 'cat') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.cat) {
+                this.cat = new CatPicker(document.body, this.audioManager);
+            } else {
+                this.cat.show();
+            }
+            this.cat.setParticipants(this.participantManager.participants);
+        } else if (type === 'horse') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -474,6 +499,10 @@ class Game {
         if (horseSettings) {
             horseSettings.hidden = this.currentPicker !== 'horse';
         }
+        const catSettings = panelElement('cat-settings');
+        if (catSettings) {
+            catSettings.hidden = this.currentPicker !== 'cat';
+        }
     }
 
     createPersons(participants) {
@@ -558,6 +587,14 @@ class Game {
             return;
         }
 
+        if (this.currentPicker === 'cat') {
+            if (!this.cat) {
+                this.cat = new CatPicker(document.body, this.audioManager);
+            }
+            this.cat.setParticipants(participants);
+            return;
+        }
+
         // Mode 3D
         if (!this.scene) {
             this.scene = new Scene(this.ovniDecor);
@@ -631,6 +668,10 @@ class Game {
         } else if (this.currentPicker === 'horse') {
             if (this.horse) {
                 this.horse.reset();
+            }
+        } else if (this.currentPicker === 'cat') {
+            if (this.cat) {
+                this.cat.reset();
             }
         } else {
             // Mode 3D
@@ -727,6 +768,13 @@ class Game {
         if (this.currentPicker === 'horse') {
             if (this.horse) {
                 this.horse.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'cat') {
+            if (this.cat) {
+                this.cat.setParticipants(participants);
             }
             return;
         }

@@ -993,6 +993,69 @@ select {
     content: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
 }
 
+/* Éditeur de phrases (phrasesEditor.js) */
+.phrases-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 290px;
+    margin: 8px 0;
+    overflow-y: auto;
+}
+
+.phrases-list:empty {
+    display: none;
+}
+
+.phrase-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.phrase-row .text-field {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.phrase-row .icon-button {
+    flex: none;
+}
+
+/* Photos encadrées du mode Le chat sur la table */
+.cat-frames-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cat-frames-list:empty {
+    display: none;
+}
+
+.cat-frame-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+}
+
+.cat-frame-item img {
+    display: block;
+    max-width: 96px;
+    max-height: 64px;
+}
+
+.setting-warning {
+    margin: 0;
+    color: var(--danger);
+    font-size: 12px;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 768px) {
