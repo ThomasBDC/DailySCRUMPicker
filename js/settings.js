@@ -22,6 +22,7 @@ import {
     CAT_DURATION_KEY, CAT_FRAMES_KEY, CAT_FRAMES_MAX, CAT_PHRASES_KEY, CAT_SOUND_KEY, CAT_TRICKS_KEY, CAT_WEATHER_KEY,
     parseCatDuration, parseCatPhrases, parseCatWeather
 } from './catSettings.js';
+import { CAT_TRICKS_MAX_KEY, CLAW_TRICKS_MAX_KEY, VENDING_JAMS_MAX_KEY, parseMishapsMax } from './mishaps.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
@@ -147,6 +148,14 @@ export const SETTINGS = [
         }
     },
     {
+        // Nombre maximum de fausses prises de la pince infernale par partie
+        name: 'clawTricksMax',
+        storageKey: CLAW_TRICKS_MAX_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseMishapsMax
+    },
+    {
         // Bruitages de la pince infernale, activés par défaut : seul « off » est stocké
         name: 'clawSound',
         storageKey: CLAW_SOUND_KEY,
@@ -213,6 +222,14 @@ export const SETTINGS = [
             if (typeof value !== 'boolean') throw new Error('Réglage des canettes coincées du distributeur de boissons invalide');
             return value ? null : false;
         }
+    },
+    {
+        // Nombre maximum de canettes coincées du distributeur de boissons par partie
+        name: 'vendingJamsMax',
+        storageKey: VENDING_JAMS_MAX_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseMishapsMax
     },
     {
         // Bruitages du distributeur de boissons, activés par défaut : seul « off » est stocké
@@ -317,6 +334,14 @@ export const SETTINGS = [
             if (typeof value !== 'boolean') throw new Error('Réglage des caprices du chat invalide');
             return value ? null : false;
         }
+    },
+    {
+        // Nombre maximum de caprices du chat (feintes et siestes) par partie
+        name: 'catTricksMax',
+        storageKey: CAT_TRICKS_MAX_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseMishapsMax
     },
     {
         // Ce qui se dit dans le chat sur la table : { moment: [phrases] }, seuls les moments modifiés sont stockés

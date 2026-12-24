@@ -21,6 +21,7 @@ import {
     loadCatPhrases, saveCatPhrases,
     CAT_DURATION_MIN, CAT_DURATION_MAX, CAT_DURATION_STEP
 } from './catSettings.js';
+import { MishapQuota, CAT_TRICKS_MAX_KEY } from './mishaps.js';
 
 // Émail des tasses : couleur et ombre
 const GLAZES = [
@@ -104,6 +105,7 @@ export class CatPicker {
         this.sounds = new CatSounds(() => !!audioManager?.isMuted);
         this.duration = loadCatDuration();
         this.tricks = loadCatTricks();
+        this.trickQuota = new MishapQuota(CAT_TRICKS_MAX_KEY);   // caprices de la partie : feintes et siestes
         this.phrases = loadCatPhrases();
         this.lastLine = {};         // dernière phrase dite à chaque moment, pour ne pas la répéter
         this.near = null;           // tasse devant laquelle se trouve le chat
@@ -246,6 +248,7 @@ export class CatPicker {
                 this.tricks = tricksInput.checked;
                 saveCatTricks(this.tricks);
             });
+            this.trickQuota.bindInput('cat-tricks-max', tricksInput);
         }
 
         const soundInput = panelElement('cat-sound-input');
@@ -724,7 +727,7 @@ export class CatPicker {
         this.refresh();
         this.audio?.playSelectionMusic('cat');
         this.sounds.meow(1.1, 0.4);
-        this.napDue = this.tricks && Math.random() < NAP_CHANCE ? pick(['sleep', 'doze']) : null;
+        this.napDue = this.tricks && this.trickQuota.available() && Math.random() < NAP_CHANCE ? pick(['sleep', 'doze']) : null;
 
         // La tasse bascule `duration` secondes après le clic (sans compter la sieste)
         const total = this.duration * 1000;
@@ -768,6 +771,8 @@ export class CatPicker {
         let left = budget;
         let last = null;
         let fakes = this.tricks && Math.random() < FAKE_CHANCE ? Math.max(1, Math.round(budget / 12000)) : 0;
+        // Pas plus de caprices que la partie n'en permet encore, sieste prévue comprise
+        fakes = Math.min(fakes, this.trickQuota.remaining() - (this.napDue ? 1 : 0));
         for (let misses = 0; misses < 10;) {
             const others = all.filter(mug => mug !== last);
             const mug = pick(others.length ? others : all);
@@ -909,6 +914,7 @@ export class CatPicker {
 
     // Il fait semblant… et change d'avis
     async fake(mug, ms, run) {
+        this.trickQuota.record();
         const cat = this.rig;
         if (!await this.threaten(mug, ms * 0.56, run)) return false;
         this.say('stare', ms * 0.2);
@@ -942,6 +948,7 @@ export class CatPicker {
         const lying = this.napDue === 'sleep';
         const start = this.clock;
         this.napDue = null;
+        this.trickQuota.record();
         cat.mood = 'drowsy';
         this.focus = 0.6;
         if (lying) this.say('nap', 1300);

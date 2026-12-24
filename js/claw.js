@@ -15,6 +15,7 @@ import {
     loadClawSound, saveClawSound,
     CLAW_DURATION_MIN, CLAW_DURATION_MAX, CLAW_DURATION_STEP
 } from './clawSettings.js';
+import { MishapQuota, CLAW_TRICKS_MAX_KEY } from './mishaps.js';
 
 // Couleur des têtes sans photo
 const PALETTE = ['#ff6b6b', '#ff922b', '#fcc419', '#51cf66', '#22b8cf', '#4c6ef5', '#9775fa', '#f06595'];
@@ -246,6 +247,7 @@ export class ClawPicker {
         this.sounds = new ClawSounds(() => !!audioManager?.isMuted);
         this.duration = loadClawDuration();
         this.tricks = loadClawTricks();
+        this.trickQuota = new MishapQuota(CLAW_TRICKS_MAX_KEY);   // fausses prises de la partie
         this.list = [];             // participants à passer
         this.toys = new Map();      // clé → figurine affichée
         this.pileOrder = [];        // clés des figurines du tas
@@ -372,6 +374,7 @@ export class ClawPicker {
                 this.tricks = tricksInput.checked;
                 saveClawTricks(this.tricks);
             });
+            this.trickQuota.bindInput('claw-tricks-max', tricksInput);
         }
 
         const soundInput = panelElement('claw-sound-input');
@@ -910,7 +913,7 @@ export class ClawPicker {
 
         // Fausse prise : une autre figurine est attrapée puis lâchée, si la durée réglée en laisse le temps
         let decoy = null;
-        if (this.tricks && this.pileOrder.length > 1 && Math.random() < TRICK_CHANCE) {
+        if (this.tricks && this.trickQuota.available() && this.pileOrder.length > 1 && Math.random() < TRICK_CHANCE) {
             decoy = this.toys.get(pick(this.pileOrder.filter(key => key !== chosenKey)));
             if (this.catchTime(toy, decoy) / total > TRICK_MAX_SPEED) decoy = null;
         }
@@ -921,7 +924,10 @@ export class ClawPicker {
 
         // Le reste s'accélère (ou ralentit) pour tenir exactement dans le temps restant
         this.speed = this.catchTime(toy, decoy) / (release - this.clock);
-        if (decoy && !await this.grab(decoy, run, true)) return;
+        if (decoy) {
+            this.trickQuota.record();
+            if (!await this.grab(decoy, run, true)) return;
+        }
         if (!await this.grab(toy, run, false)) return;
         this.deliver(toy, run);
     }

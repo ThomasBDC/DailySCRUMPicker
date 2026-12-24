@@ -16,6 +16,7 @@ import {
     loadVendingJams, saveVendingJams,
     VENDING_DURATION_MIN, VENDING_DURATION_MAX, VENDING_DURATION_STEP
 } from './vendingSettings.js';
+import { MishapQuota, VENDING_JAMS_MAX_KEY } from './mishaps.js';
 
 // Couleurs des canettes : fond et vague
 const FLAVORS = [
@@ -97,6 +98,7 @@ export class VendingPicker {
         this.sounds = new VendingSounds(() => !!audioManager?.isMuted);
         this.duration = loadVendingDuration();
         this.jams = loadVendingJams();
+        this.jamQuota = new MishapQuota(VENDING_JAMS_MAX_KEY);   // canettes coincées de la partie
         this.list = [];             // participants à passer
         this.cans = new Map();      // clé → canette affichée
         this.capacity = 0;          // emplacements utilisés depuis le début du tour : la taille ne change pas en route
@@ -228,6 +230,7 @@ export class VendingPicker {
                 this.jams = jamsInput.checked;
                 saveVendingJams(this.jams);
             });
+            this.jamQuota.bindInput('vending-jams-max', jamsInput);
         }
 
         const soundInput = panelElement('vending-sound-input');
@@ -685,7 +688,7 @@ export class VendingPicker {
         const suspense = total - serving * this.pace;
         if (!await this.tremble(can, suspense, run)) return;
         if (!await this.dispense(can, run)) return;
-        if (this.jams && Math.random() < JAM_CHANCE) this.jam(can);
+        if (this.jams && this.jamQuota.available() && Math.random() < JAM_CHANCE) this.jam(can);
         else this.drop(can, run);
     }
 
@@ -738,6 +741,7 @@ export class VendingPicker {
     // La canette bascule… et reste coincée : il faut secouer la machine (voir shake)
     jam(can) {
         this.state = 'stuck';
+        this.jamQuota.record();
         this.wasStuck = true;
         this.shakesLeft = 2 + Math.floor(Math.random() * 3);
         this.lastShake = 0;

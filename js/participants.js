@@ -405,6 +405,7 @@ export class ParticipantManager {
     resetRound() {
         this.passedIds = [];
         this.currentId = null;
+        window.dispatchEvent(new CustomEvent('roundStarted'));
         this.participants = this.#activeParticipants();
         this.refreshSummary();
     }

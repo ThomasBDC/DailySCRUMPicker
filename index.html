@@ -285,6 +285,14 @@
                     </div>
                     <p class="setting-hint">Temps entre le départ de la pince et le moment où elle lâche l'élu chez les gagnants, fausse prise comprise. Si la durée est trop courte, il n'y a pas de fausse prise. Les têtes sont recadrées automatiquement sur le visage de chaque photo.</p>
 
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="claw-tricks-max" class="field-label">Fausses prises au maximum</label>
+                            <output class="setting-value" id="claw-tricks-max-value" for="claw-tricks-max"></output>
+                        </div>
+                        <input type="range" id="claw-tricks-max" class="range-field" min="1" max="10" step="1">
+                    </div>
+
                     <div class="switch-list">
                         <label class="switch-row">
                             <span class="switch-text"><strong>Fausses prises</strong><small>De temps en temps, la pince attrape une autre figurine… et la lâche</small></span>
@@ -350,6 +358,14 @@
                         <input type="range" id="vending-duration" class="range-field" min="1" max="15" step="1">
                     </div>
                     <p class="setting-hint">Temps entre la pièce et la chute de la canette dans le compartiment, sans compter les secousses si elle se coince. Les photos sont recadrées automatiquement sur le visage.</p>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="vending-jams-max" class="field-label">Canettes coincées au maximum</label>
+                            <output class="setting-value" id="vending-jams-max-value" for="vending-jams-max"></output>
+                        </div>
+                        <input type="range" id="vending-jams-max" class="range-field" min="1" max="10" step="1">
+                    </div>
 
                     <div class="switch-list">
                         <label class="switch-row">
@@ -447,6 +463,14 @@
                         <input type="range" id="cat-duration" class="range-field" min="1" max="30" step="1">
                     </div>
                     <p class="setting-hint">Du clic jusqu'à la chute de la tasse, sans compter les siestes. Les photos sont recadrées automatiquement sur le visage.</p>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="cat-tricks-max" class="field-label">Caprices au maximum</label>
+                            <output class="setting-value" id="cat-tricks-max-value" for="cat-tricks-max"></output>
+                        </div>
+                        <input type="range" id="cat-tricks-max" class="range-field" min="1" max="10" step="1">
+                    </div>
 
                     <div class="switch-list">
                         <label class="switch-row">
