@@ -5,6 +5,9 @@
 
 import { panelElement } from './configWindow.js';
 
+// Probabilité d'un raté à chaque tirage : environ un par partie à huit, et souvent aucun
+const MISHAP_CHANCE = 0.12;
+
 export const MISHAPS_MAX_DEFAULT = 2;
 export const MISHAPS_MAX_MIN = 1;    // pour n'en avoir aucun, chaque mode a son interrupteur
 export const MISHAPS_MAX_MAX = 10;
@@ -56,23 +59,23 @@ export class MishapQuota {
         this.round = round;
     }
 
-    // Nombre de ratés encore permis dans cette partie
-    remaining() {
+    // Ratés déjà faits dans cette partie
+    done() {
         if (this.round !== round) {
             this.round = round;
             this.count = 0;
         }
-        return Math.max(0, this.max - this.count);
+        return this.count;
     }
 
-    available() {
-        return this.remaining() > 0;
+    // Tire au sort s'il y a un raté pendant ce tirage : c'est rare, et jamais au-delà du maximum
+    roll() {
+        return this.done() < this.max && Math.random() < MISHAP_CHANCE;
     }
 
     // À appeler quand un raté a vraiment lieu
     record() {
-        this.remaining();   // nouvelle partie : le compte repart de zéro
-        this.count++;
+        this.count = this.done() + 1;
     }
 
     // Curseur « maximum par partie » (`id`, sa valeur dans `id`-value), affiché avec l'interrupteur des ratés

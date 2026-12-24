@@ -42,7 +42,6 @@ const FRAME = 16;             // px, montants de la machine autour de la vitrine
 // Durées
 const FALL_TIME = 520;        // ms, une figurine qui tombe
 const SLIDE_TIME = 600;       // ms, les figurines se tassent
-const TRICK_CHANCE = 0.35;    // probabilité d'une fausse prise avant la bonne
 const TRICK_MAX_SPEED = 3;    // pas de fausse prise s'il faut accélérer davantage pour tenir la durée réglée
 const WANDER_SHARE = 0.3;     // part minimale de la durée passée à hésiter au-dessus du tas (sans fausse prise)
 const WANDER_MIN = 450;       // ms, en dessous la pince ne fait pas de trajet de plus
@@ -913,7 +912,7 @@ export class ClawPicker {
 
         // Fausse prise : une autre figurine est attrapée puis lâchée, si la durée réglée en laisse le temps
         let decoy = null;
-        if (this.tricks && this.trickQuota.available() && this.pileOrder.length > 1 && Math.random() < TRICK_CHANCE) {
+        if (this.tricks && this.pileOrder.length > 1 && this.trickQuota.roll()) {
             decoy = this.toys.get(pick(this.pileOrder.filter(key => key !== chosenKey)));
             if (this.catchTime(toy, decoy) / total > TRICK_MAX_SPEED) decoy = null;
         }

@@ -56,7 +56,7 @@ Logique commune à **tous** les modes (à recopier depuis `lineup.js`, pas à r�
 - **Machine à états** explicite (`empty | idle | searching | reveal | done`…), et une méthode `refresh()` qui met à jour l'indication en bas d'écran (« N participants à passer · Cliquez pour lancer », « Cliquez pour continuer », « Cliquez pour un nouveau tour ») et le curseur cliquable.
 - **Musiques** (onglet Musiques) : `this.audio?.playSelectionMusic('xxx')` au début du suspense si le mode en a un, `this.audio?.playPickSound('xxx')` à la révélation, `stopSelectionMusic()` / `stopPickSound()` à l'annulation et quand on passe au suivant.
 - **Bruitages propres au mode** (facultatif) : synthétisés en Web Audio, désactivables par un réglage, et coupés quand `audioManager.isMuted`.
-- **Ratés** (facultatif : objet coincé, prise lâchée, hésitation…) : toujours limités par partie avec `MishapQuota` (`js/mishaps.js`) : `available()` avant de tirer le raté au sort, `record()` quand il a lieu, `bindInput()` pour le curseur du maximum (2 par défaut) à côté de l'interrupteur qui les désactive. Modèle : `jamQuota` dans `vending.js`.
+- **Ratés** (facultatif : objet coincé, prise lâchée, hésitation…) : toujours limités par partie avec `MishapQuota` (`js/mishaps.js`) : `roll()` tire au sort s'il y a un raté pendant ce tirage (rare, et jamais au-delà du maximum), `record()` quand il a lieu, `bindInput()` pour le curseur du maximum (2 par défaut) à côté de l'interrupteur qui les désactive. Modèle : `jamQuota` dans `vending.js`.
 - **Réglages** : les champs du panneau sont lus avec `panelElement(id)` (de `js/configWindow.js`), jamais `document.getElementById`, car le panneau peut être ouvert dans une autre fenêtre.
 - Tous les textes visibles sont en **français**.
 

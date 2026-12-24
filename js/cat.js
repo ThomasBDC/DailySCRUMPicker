@@ -50,9 +50,6 @@ const WALK_MIN = 280;          // le plus petit déplacement
 const WALK_SPEED = 235;        // u/s
 const CALL_GAP = 250;          // écart minimal entre deux appels pour le réveiller
 
-const NAP_CHANCE = 0.3;
-const FAKE_CHANCE = 0.6;
-
 // Morceaux de la tasse brisée (% de la tasse) : le premier garde la photo et le nom, les autres volent.
 // dx, dy : où ils finissent (en largeurs de tasse) ; turn : rotation finale (°)
 const FRONT_PIECE = '7% 7%, 28% 11%, 47% 5%, 70% 12%, 92% 6%, 95% 40%, 90% 68%, 95% 93%, 62% 99%, 40% 94%, 9% 98%, 4% 60%';
@@ -727,14 +724,16 @@ export class CatPicker {
         this.refresh();
         this.audio?.playSelectionMusic('cat');
         this.sounds.meow(1.1, 0.4);
-        this.napDue = this.tricks && this.trickQuota.available() && Math.random() < NAP_CHANCE ? pick(['sleep', 'doze']) : null;
+        // Un caprice au plus par tirage : une feinte ou une sieste
+        const trick = this.tricks && this.trickQuota.roll() ? pick(['fake', 'nap']) : null;
+        this.napDue = trick === 'nap' ? pick(['sleep', 'doze']) : null;
 
         // La tasse bascule `duration` secondes après le clic (sans compter la sieste)
         const total = this.duration * 1000;
         const start = this.clock;
         this.napped = 0;
         const pushTime = clamp(total * 0.42, Math.min(PUSH_MIN, total * PUSH_SHARE), PUSH_MAX);
-        const { stops, lastWalk } = this.planWalk(mug, total - pushTime);
+        const { stops, lastWalk } = this.planWalk(mug, total - pushTime, trick === 'fake');
         for (const stop of stops) {
             if (!await this.walkTo(stop.mug, stop.walk, run)) return;
             if (!await this[stop.kind](stop.mug, stop.pause, run)) return;
@@ -763,16 +762,15 @@ export class CatPicker {
         return distance < 6 ? 0 : Math.max(WALK_MIN, (distance / WALK_SPEED) * 1000);
     }
 
-    // Prépare la promenade : des arrêts devant des tasses au hasard, qui tiennent dans `budget` (ms)
-    planWalk(chosen, budget) {
+    // Prépare la promenade : des arrêts devant des tasses au hasard, qui tiennent dans `budget` (ms),
+    // dont un faux départ si `fake` et si la place le permet
+    planWalk(chosen, budget, fake) {
         const all = [...this.mugs.values()];
         const stops = [];
         let x = this.rig.x;
         let left = budget;
         let last = null;
-        let fakes = this.tricks && Math.random() < FAKE_CHANCE ? Math.max(1, Math.round(budget / 12000)) : 0;
-        // Pas plus de caprices que la partie n'en permet encore, sieste prévue comprise
-        fakes = Math.min(fakes, this.trickQuota.remaining() - (this.napDue ? 1 : 0));
+        let fakes = fake ? 1 : 0;
         for (let misses = 0; misses < 10;) {
             const others = all.filter(mug => mug !== last);
             const mug = pick(others.length ? others : all);

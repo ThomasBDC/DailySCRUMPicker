@@ -58,7 +58,6 @@ const SUSPENSE_MIN = 300;
 const LOCK_TIME = 500;        // le code de l'élu reste affiché avant que la spirale tourne
 const HOP_TIME = 650;         // la canette sort du compartiment
 const SLIDE_TIME = 500;
-const JAM_CHANCE = 0.35;      // probabilité qu'une canette se coince
 const SHAKE_GAP = 200;        // écart minimal entre deux secousses
 const EASE_FALL = 'cubic-bezier(.55, 0, 1, .45)';
 const EASE_POP = 'cubic-bezier(.2, 1.25, .4, 1)';
@@ -688,7 +687,7 @@ export class VendingPicker {
         const suspense = total - serving * this.pace;
         if (!await this.tremble(can, suspense, run)) return;
         if (!await this.dispense(can, run)) return;
-        if (this.jams && this.jamQuota.available() && Math.random() < JAM_CHANCE) this.jam(can);
+        if (this.jams && this.jamQuota.roll()) this.jam(can);
         else this.drop(can, run);
     }
 
