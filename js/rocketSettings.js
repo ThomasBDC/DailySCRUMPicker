@@ -4,7 +4,7 @@
 // Durée du tirage, du clic (compte à rebours compris) à la révélation de la fusée en panne (secondes)
 export const ROCKET_DURATION_KEY = 'dsp_rocket_duration';
 export const ROCKET_DURATION_DEFAULT = 8;
-export const ROCKET_DURATION_MIN = 4;
+export const ROCKET_DURATION_MIN = 1;
 export const ROCKET_DURATION_MAX = 20;
 export const ROCKET_DURATION_STEP = 1;
 

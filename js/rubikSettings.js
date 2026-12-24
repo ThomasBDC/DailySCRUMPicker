@@ -4,7 +4,7 @@
 // Durée de la résolution du cube, avant que la face de l'élu se tourne vers l'écran (secondes)
 export const SOLVE_DURATION_KEY = 'dsp_rubik_duration';
 export const SOLVE_DURATION_DEFAULT = 6;
-export const SOLVE_DURATION_MIN = 3;
+export const SOLVE_DURATION_MIN = 1;
 export const SOLVE_DURATION_MAX = 20;
 export const SOLVE_DURATION_STEP = 1;
 

@@ -4,7 +4,7 @@
 // Durée de la partie : temps pendant lequel le marteau rate tout ; son coup suivant assomme l'élu (secondes)
 export const GAME_DURATION_KEY = 'dsp_taptaup_duration';
 export const GAME_DURATION_DEFAULT = 5;
-export const GAME_DURATION_MIN = 2;
+export const GAME_DURATION_MIN = 1;
 export const GAME_DURATION_MAX = 15;
 export const GAME_DURATION_STEP = 1;
 

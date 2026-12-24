@@ -6,7 +6,7 @@ import { PHRASES } from './horsePhrases.js';
 // Durée du tirage, du clic à l'arrivée du premier cheval (secondes)
 export const HORSE_DURATION_KEY = 'dsp_horse_duration';
 export const HORSE_DURATION_DEFAULT = 10;
-export const HORSE_DURATION_MIN = 2;
+export const HORSE_DURATION_MIN = 1;
 export const HORSE_DURATION_MAX = 25;
 export const HORSE_DURATION_STEP = 1;
 
