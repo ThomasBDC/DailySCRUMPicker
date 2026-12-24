@@ -358,6 +358,22 @@
     object-position: 50% 28%;
 }
 
+/* Tête détourée : plus d'ovale, l'image est placée par showCutout() */
+.lu-head.is-cut {
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.lu-head.is-cut img {
+    position: absolute;
+    left: 50%;
+    max-width: none;
+    filter: drop-shadow(0 .1em .14em rgba(0, 0, 0, .4));
+    transform: translateX(-50%);
+}
+
 .lu-initials {
     color: #fff;
     font-size: 1.25em;

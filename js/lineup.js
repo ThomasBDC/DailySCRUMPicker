@@ -1,5 +1,5 @@
 // Sélecteur « Parade d'identification » : les participants sont alignés devant une toise, chacun
-// tenant une pancarte à son nom, la tête recadrée sur le visage de sa photo (faceCrop.js).
+// tenant une pancarte à son nom, la tête détourée à partir de sa photo (headImage.js).
 // Au clic, la salle s'assombrit et le projecteur s'allume directement sur l'élu, tiré au sort :
 // « Prénom, avancez ! ». L'élu s'avance au premier plan, flash de l'appareil photo,
 // puis deux policiers viennent l'encadrer. Au clic suivant, ils l'emmènent, les autres se
@@ -12,6 +12,7 @@
 import { announcePick, announceRoundReset } from './participants.js';
 import { panelElement } from './configWindow.js';
 import { cropFace, loadFaceDetector } from './faceCrop.js';
+import { headImage } from './headImage.js';
 import {
     loadLineupSound, saveLineupSound,
     loadRowSize, saveRowSize,
@@ -23,6 +24,8 @@ const PALETTE = ['#ff6b6b', '#ff922b', '#fcc419', '#51cf66', '#22b8cf', '#4c6ef5
 // Vêtements des suspects : couleurs sourdes
 const SHIRTS = ['#c2522d', '#3d6b9e', '#4f7a4a', '#7b5aa6', '#a33a3a', '#b8862f', '#2f7f7c', '#5c6470', '#d07a2a', '#8a4f6b'];
 const PANTS = ['#2f3644', '#3a3127', '#25303a', '#3b3b3b', '#2a3a33'];
+const HEAD_HEIGHT = 4;        // tête détourée, du menton au sommet du crâne, en unités
+const HEAD_MAX_WIDTH = 4.5;
 const SKIN_DEFAULT = '#e2b48c';
 
 const SLOT = 7;               // largeur d'une place sur la ligne, en unités
@@ -540,6 +543,7 @@ export class LineupPicker {
         const url = hasPhoto(participant.faceUrl) ? participant.faceUrl : null;
         if (!url) {
             suspect.photo = null;
+            suspect.head.classList.remove('is-cut');
             suspect.el.style.setProperty('--skin', SKIN_DEFAULT);
             suspect.head.style.background = PALETTE[hash(suspect.key) % PALETTE.length];
             suspect.head.replaceChildren(el('span', 'lu-initials', initials(participant.name)));
@@ -547,20 +551,40 @@ export class LineupPicker {
         }
         if (suspect.photo === url) return;
         suspect.photo = url;
+        suspect.head.classList.remove('is-cut');
         suspect.el.style.setProperty('--skin', SKIN_DEFAULT);
         suspect.head.style.background = '';
-        // La photo d'origine, centrée, en attendant le recadrage sur le visage
+        // La photo d'origine, centrée, puis recadrée sur le visage, en attendant la tête détourée
         const img = el('img', 'is-raw');
         img.alt = '';
         img.draggable = false;
         img.src = url;
         suspect.head.replaceChildren(img);
         cropFace(url).then((crop) => {
-            if (!crop || suspect.photo !== url) return;
+            if (!crop || suspect.photo !== url || !img.isConnected) return;
             img.src = crop.src;
             img.classList.remove('is-raw');
             if (crop.skin) suspect.el.style.setProperty('--skin', crop.skin);
         });
+        headImage(url).then((head) => {
+            if (head && suspect.photo === url) this.showCutout(suspect, head);
+        });
+    }
+
+    // Remplace l'ovale par la tête détourée, menton au bas de l'ovale ; des cheveux longs
+    // descendent sur les épaules, derrière la pancarte
+    showCutout(suspect, head) {
+        const scale = Math.min(HEAD_HEIGHT / head.chin, HEAD_MAX_WIDTH / head.width);
+        const img = el('img');
+        img.alt = '';
+        img.draggable = false;
+        img.src = head.src;
+        img.style.width = `${(head.width * scale).toFixed(3)}em`;
+        img.style.height = `${(head.height * scale).toFixed(3)}em`;
+        img.style.top = `calc(100% - ${(head.chin * scale).toFixed(3)}em)`;
+        suspect.head.classList.add('is-cut');
+        suspect.head.replaceChildren(img);
+        if (head.skin) suspect.el.style.setProperty('--skin', head.skin);
     }
 
     // Met la ligne en accord avec la liste : les absents sortent, les nouveaux arrivent par la droite

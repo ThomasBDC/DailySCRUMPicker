@@ -1,0 +1,798 @@
+/* ===== Sélecteur "La course à élimination" ===== */
+
+/* --u : unité de taille des chevaux (px) ; --track-*, --stands-h, --board-* et --caption-h sont
+   aussi calculés en JS (horse.js), qui place les chevaux et fait défiler le décor à chaque image. */
+.horse-picker {
+    --u: 12px;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #5bb8f0 0%, #a9ddf8 45%, #e6f6fd 70%);
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.horse-picker.is-clickable {
+    cursor: pointer;
+}
+
+/* Toute la scène : agrandie d'un bloc par moveView() */
+.hr-world {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+}
+
+/* ---------- Décor ---------- */
+
+/* Couche qui défile : plus large que l'écran d'un motif */
+.hr-layer {
+    position: absolute;
+    left: 0;
+    background-repeat: repeat-x;
+    will-change: transform;
+}
+
+.hr-clouds {
+    top: 0;
+    height: 260px;
+    background-image:
+        radial-gradient(ellipse 70px 26px at 140px 96px, #fff 96%, transparent),
+        radial-gradient(ellipse 44px 30px at 118px 82px, #fff 96%, transparent),
+        radial-gradient(ellipse 40px 24px at 172px 84px, #fff 96%, transparent),
+        radial-gradient(ellipse 90px 24px at 560px 176px, rgba(255, 255, 255, .85) 96%, transparent),
+        radial-gradient(ellipse 48px 32px at 540px 160px, rgba(255, 255, 255, .85) 96%, transparent),
+        radial-gradient(ellipse 60px 20px at 790px 60px, rgba(255, 255, 255, .9) 96%, transparent),
+        radial-gradient(ellipse 34px 24px at 775px 48px, rgba(255, 255, 255, .9) 96%, transparent);
+    background-size: 900px 260px;
+}
+
+.hr-hills {
+    top: calc(var(--track-top) - var(--stands-h) * .62 - 90px);
+    height: calc(var(--stands-h) * .62 + 90px);
+    background-image:
+        radial-gradient(ellipse 198px 120px at 200px 100%, #8cc98a 99%, transparent),
+        radial-gradient(ellipse 262px 160px at 530px 100%, #7bbd80 99%, transparent),
+        linear-gradient(180deg, transparent 72%, #8cc98a 72%);
+    background-size: 800px 100%;
+}
+
+.hr-stands {
+    top: calc(var(--track-top) - var(--stands-h) - var(--u) * 1.2);
+    height: var(--stands-h);
+    background-size: auto 100%;
+}
+
+/* Lices blanches, devant et derrière la piste */
+.hr-rail {
+    height: calc(var(--u) * 2.6);
+    background-image:
+        linear-gradient(180deg, #fff 0 22%, #cdd5dd 22% 30%, transparent 30%),
+        linear-gradient(90deg, #fff 0 calc(var(--u) * .5), #c3ccd6 calc(var(--u) * .5) calc(var(--u) * .7), transparent calc(var(--u) * .7));
+}
+
+.hr-rail-back {
+    top: calc(var(--track-top) - var(--u) * 2.6);
+    background-size: calc(var(--u) * 9) 100%;
+}
+
+.hr-rail-back::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--u) * 1.3) 0 0;
+    z-index: -1;
+    background: #4f9440;
+}
+
+.hr-rail-front {
+    top: calc(var(--track-bottom) - var(--u) * .4);
+    background-size: calc(var(--u) * 11) 100%;
+    pointer-events: none;
+}
+
+/* Herbe tondue en bandes : le défilement se voit */
+.hr-track {
+    top: var(--track-top);
+    /* Dépasse sous l'écran : le cadre de l'arrivée peut descendre un peu plus bas */
+    bottom: calc(var(--caption-h) * -1);
+    background:
+        linear-gradient(180deg, rgba(20, 60, 10, .28), transparent calc(var(--u) * 2)),
+        repeating-linear-gradient(90deg, #74b84a 0 calc(var(--u) * 12), #67aa40 calc(var(--u) * 12) calc(var(--u) * 24));
+}
+
+/* Lignes de départ et d'arrivée, en travers de la piste */
+.hr-line {
+    position: absolute;
+    left: 0;
+    top: var(--track-top);
+    width: calc(var(--u) * 1.8);
+    height: calc(var(--track-bottom) - var(--track-top));
+    background: rgba(255, 255, 255, .85);
+}
+
+.hr-finish {
+    background: repeating-conic-gradient(#1b1b22 0 25%, #fff 0 50%) 0 0 / calc(var(--u) * 1.2) calc(var(--u) * 1.2);
+    width: calc(var(--u) * 2.4);
+}
+
+/* Poteau et pancarte, derrière la piste */
+.hr-line::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - var(--u) * .3);
+    bottom: 100%;
+    width: calc(var(--u) * .6);
+    height: calc(var(--u) * 6);
+    background: #fff;
+    box-shadow: inset calc(var(--u) * -.2) 0 0 #c3ccd6;
+}
+
+.hr-line span {
+    position: absolute;
+    left: calc(50% - var(--u) * .3);
+    bottom: calc(100% + var(--u) * 4.4);
+    padding: calc(var(--u) * .35) calc(var(--u) * 1);
+    border: calc(var(--u) * .2) solid #fff;
+    border-radius: calc(var(--u) * .4);
+    background: #2b8a3e;
+    font-size: max(12px, calc(var(--u) * 1.5));
+    font-weight: 900;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.hr-finish span {
+    background: #c8283c;
+}
+
+.hr-dust {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+}
+
+/* ---------- Chevaux ---------- */
+
+.hr-field {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+}
+
+/* Point d'ancrage (0 × 0) : le sol, à l'aplomb du bout du nez */
+.hr-horse {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.hr-body {
+    position: absolute;
+    left: calc(var(--u) * -15.5);
+    top: calc(var(--u) * -12.6);
+    width: calc(var(--u) * 16);
+    height: calc(var(--u) * 12.6);
+    transform-origin: 45% 65%;
+}
+
+.hr-shadow {
+    position: absolute;
+    left: calc(var(--u) * -13);
+    top: calc(var(--u) * -.7);
+    width: calc(var(--u) * 10.5);
+    height: calc(var(--u) * 1.4);
+    border-radius: 50%;
+    background: rgba(20, 45, 10, .3);
+}
+
+.hr-horse.is-gone {
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+
+.hr-horse-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    stroke: #2a1a14;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hr-coat { fill: var(--coat); }
+.hr-far,
+.hr-shade,
+.hr-lid { fill: var(--shade); }
+.hr-mane { fill: var(--mane); }
+.hr-hoof { fill: #2b211d; }
+.hr-silk { fill: var(--silk); }
+.hr-hand { fill: var(--skin, #f3c9a5); }
+
+.hr-strap {
+    fill: none;
+    stroke: #5a2c18;
+    stroke-width: 2;
+}
+
+.hr-breeches {
+    fill: none;
+    stroke: #f7f4ee;
+    stroke-width: 10;
+}
+
+.hr-boot {
+    fill: none;
+    stroke: #221a1e;
+    stroke-width: 6.5;
+}
+
+.hr-sleeve,
+.hr-sleeve-line {
+    fill: none;
+    stroke: var(--silk);
+    stroke-width: 7.5;
+}
+
+.hr-sleeve-line {
+    stroke: #2a1a14;
+    stroke-width: 10;
+}
+
+.hr-number {
+    fill: #1d1620;
+    stroke: none;
+    font: 900 15px Arial, sans-serif;
+    text-anchor: middle;
+}
+
+/* Tête du cavalier, sous sa toque */
+.hr-head {
+    position: absolute;
+    left: calc(var(--u) * 6.7);
+    top: calc(var(--u) * -.75);
+    width: calc(var(--u) * 3.3);
+    height: calc(var(--u) * 3.9);
+}
+
+.hr-face {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    border: max(1px, calc(var(--u) * .13)) solid #2a1a14;
+    border-radius: 48% 48% 50% 50%;
+    background: var(--silk);
+}
+
+.hr-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.hr-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding-top: calc(var(--u) * .5);
+    box-sizing: border-box;
+    background: #ffe3c8;
+    color: #2a1a14;
+    font-size: calc(var(--u) * 1.4);
+    font-weight: 900;
+}
+
+.hr-cap {
+    position: absolute;
+    left: calc(var(--u) * -.15);
+    top: calc(var(--u) * -.45);
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 1.45);
+    box-sizing: border-box;
+    border: max(1px, calc(var(--u) * .13)) solid #2a1a14;
+    border-radius: 50% 50% 12% 12% / 95% 95% 10% 10%;
+    background: linear-gradient(90deg, transparent 40%, rgba(255, 255, 255, .85) 40% 58%, transparent 58%), var(--silk);
+}
+
+/* Visière */
+.hr-cap::after {
+    content: '';
+    position: absolute;
+    left: 88%;
+    bottom: calc(var(--u) * -.13);
+    width: calc(var(--u) * 1);
+    height: calc(var(--u) * .4);
+    border-radius: 0 60% 60% 0;
+    background: #2a1a14;
+}
+
+.hr-head[hidden],
+.hr-cutout[hidden] {
+    display: none;
+}
+
+/* Tête détourée, cheveux au vent : placée par showCutout() */
+.hr-cutout {
+    position: absolute;
+    left: calc(var(--u) * 8.3);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+/* ---------- Chute du dernier ---------- */
+
+.is-riderless .hr-rider,
+.is-riderless .hr-head,
+.is-riderless .hr-cutout,
+.is-riderless .hr-name {
+    display: none;
+}
+
+/* Étoiles autour de la tête du cheval étalé */
+.hr-dizzy {
+    position: absolute;
+    left: calc(var(--u) * 11.6);
+    top: calc(var(--u) * 1.2);
+    display: none;
+    width: calc(var(--u) * 5);
+    height: calc(var(--u) * 1.6);
+}
+
+.is-photo .is-riderless .hr-dizzy {
+    display: block;
+}
+
+.hr-dizzy i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    color: #ffd43b;
+    font-size: calc(var(--u) * 1.5);
+    font-style: normal;
+    line-height: 1;
+    -webkit-text-stroke: max(1px, calc(var(--u) * .1)) #2a1a14;
+    animation: hrDizzy 1.8s linear infinite;
+}
+
+.hr-dizzy i:nth-child(2) { animation-delay: -.6s; }
+.hr-dizzy i:nth-child(3) { animation-delay: -1.2s; }
+
+@keyframes hrDizzy {
+    0% { transform: translate(-50%, -50%) translate(calc(var(--u) * 2.2), 0) scale(.85); }
+    25% { transform: translate(-50%, -50%) translate(0, calc(var(--u) * .7)) scale(1); }
+    50% { transform: translate(-50%, -50%) translate(calc(var(--u) * -2.2), 0) scale(.85); }
+    75% { transform: translate(-50%, -50%) translate(0, calc(var(--u) * -.7)) scale(.65); }
+    100% { transform: translate(-50%, -50%) translate(calc(var(--u) * 2.2), 0) scale(.85); }
+}
+
+/* Point d'ancrage (0 × 0) : le sol, sous le cavalier assis */
+.hr-fallen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1001;
+    width: 0;
+    height: 0;
+}
+
+.hr-fallen .hr-shadow {
+    left: calc(var(--u) * -4);
+    width: calc(var(--u) * 8);
+}
+
+/* Le vol : déplacé et tourné par moveFallen(), autour du milieu du corps */
+.hr-tumble {
+    position: absolute;
+    transform-origin: 0 calc(var(--u) * -4);
+}
+
+.hr-seated {
+    position: absolute;
+    transform-origin: 0 0;
+}
+
+.is-landed .hr-seated {
+    animation: hrLand .4s ease-out;
+}
+
+@keyframes hrLand {
+    0% { transform: scale(1.22, .72); }
+    45% { transform: scale(.94, 1.07); }
+    100% { transform: none; }
+}
+
+.hr-seated-part {
+    position: absolute;
+    left: calc(var(--u) * -4.5);
+    top: calc(var(--u) * -9.5);
+    width: calc(var(--u) * 9);
+    height: calc(var(--u) * 9.7);
+}
+
+/* La tête garde les repères de celle du cheval : le menton tombe à 3,2 unités du haut */
+.hr-seated-head {
+    position: absolute;
+    left: calc(var(--u) * -8.3);
+    top: calc(var(--u) * -7.5);
+    width: calc(var(--u) * 16);
+    height: calc(var(--u) * 3.2);
+    transform: rotate(-4deg);
+    transform-origin: 52% 100%;
+}
+
+.hr-fallen .hr-cap::after {
+    left: 8%;
+    width: 84%;
+    border-radius: 0 0 60% 60%;
+}
+
+.hr-limb-line {
+    fill: none;
+    stroke: #2a1a14;
+    stroke-width: 12.8;
+}
+
+.hr-fingers-line {
+    fill: none;
+    stroke-width: 5.6;
+}
+
+.hr-fingers {
+    fill: none;
+    stroke: var(--skin, #f3c9a5);
+    stroke-width: 3;
+}
+
+.hr-blush {
+    fill: rgba(240, 60, 75, .5);
+    filter: blur(1.2px);
+}
+
+.hr-sweat { fill: #8fd3ff; }
+
+/* La gêne vient une fois par terre */
+.hr-fallen:not(.is-landed) :is(.hr-blush, .hr-sweat) {
+    opacity: 0;
+}
+
+/* Petit coucou timide : trois battements de main, puis une pause */
+.hr-wave {
+    transform-origin: 27px -25px;       /* le coude, dans le repère du dessin */
+}
+
+.is-landed .hr-wave {
+    animation: hrWave 2.4s ease-in-out .35s infinite;
+}
+
+.is-landed .hr-seated-head {
+    animation: hrShy 4.8s ease-in-out infinite;
+}
+
+.is-landed .hr-sweat {
+    animation: hrSweat 2.4s ease-in infinite;
+}
+
+@keyframes hrWave {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    10%, 32%, 54% { transform: rotate(13deg); }
+    21%, 43% { transform: rotate(-8deg); }
+}
+
+@keyframes hrShy {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(3deg); }
+}
+
+@keyframes hrSweat {
+    0% { opacity: 0; transform: translateY(-3px); }
+    25%, 65% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(9px); }
+}
+
+/* Nom, derrière le dos du cavalier */
+.hr-name {
+    position: absolute;
+    right: calc(100% - var(--u) * 5.9);
+    top: calc(var(--u) * 2.5);
+    max-width: max(110px, calc(var(--u) * 13));
+    padding: .12em .5em;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(24, 16, 20, .84);
+    box-shadow: inset 0 0 0 1.5px var(--silk);
+    font-size: clamp(11px, calc(var(--u) * 1.35), 18px);
+    font-weight: 800;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Bulles de dialogue ---------- */
+
+.hr-bubbles {
+    position: absolute;
+    inset: 0;
+    z-index: 55;
+    pointer-events: none;
+}
+
+.hr-bubble {
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 240px;
+    padding: 8px 13px;
+    border: 2.5px solid #241a1e;
+    border-radius: 16px;
+    background: #fff;
+    color: #241a1e;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    animation: hrBubble .22s ease-out;
+}
+
+/* Pointe de la bulle, vers la bouche du cheval */
+.hr-bubble i {
+    position: absolute;
+    left: var(--tip, 50%);
+    top: 100%;
+    width: 13px;
+    height: 13px;
+    margin: -5.5px 0 0 -8px;
+    border: solid #241a1e;
+    border-width: 0 2.5px 2.5px 0;
+    background: #fff;
+    transform: rotate(45deg) skew(12deg, 12deg);
+}
+
+/* Bulle devant le nez : la pointe est à gauche */
+.hr-bubble.is-ahead i {
+    left: 0;
+    top: 50%;
+    margin: -7px 0 0 -8px;
+    border-width: 0 0 2.5px 2.5px;
+    transform: rotate(45deg);
+}
+
+@keyframes hrBubble {
+    from { opacity: 0; scale: .6; }
+    to { opacity: 1; scale: 1; }
+}
+
+/* ---------- Panneau d'affichage ---------- */
+
+.hr-board {
+    position: absolute;
+    left: 50%;
+    top: var(--board-top);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(620px, 100% - 24px);
+    height: var(--board-h);
+    border: 3px solid #f4f1ea;
+    border-radius: 12px;
+    background: #14301f;
+    box-shadow: 0 8px 22px rgba(20, 50, 30, .35);
+    color: #ffe066;
+    font-weight: 800;
+    transform: translateX(-50%);
+}
+
+.hr-board span {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* ---------- Arrivée et révélation ---------- */
+
+.hr-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 58;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hr-flash.visible {
+    animation: hrFlash .55s ease-out;
+}
+
+@keyframes hrFlash {
+    from { opacity: .85; }
+    to { opacity: 0; }
+}
+
+/* Photo de l'arrivée : la scène zoomée dans un cadre blanc, légendée en bas */
+.hr-photo {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: 12px solid #fdfbf6;
+    border-bottom-width: var(--caption-h);
+    box-shadow: inset 0 0 90px rgba(20, 12, 6, .5);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.is-photo .hr-photo {
+    opacity: 1;
+}
+
+.hr-plate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    box-sizing: border-box;
+    height: var(--caption-h);
+    padding: 10px 24px 0;
+    color: #241a1e;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hr-plate.visible {
+    opacity: 1;
+}
+
+.hr-plate strong {
+    display: block;
+    overflow: hidden;
+    font-size: clamp(28px, 5.4vmin, 48px);
+    font-weight: 900;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hr-plate span {
+    color: #b3202f;
+    font-size: clamp(14px, 2vmin, 18px);
+    font-weight: 700;
+}
+
+/* ---------- Textes ---------- */
+
+.hr-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(12, 34, 22, .85);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.hr-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.hr-message {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(12, 34, 22, .9);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.9);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.hr-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.hr-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.hr-message span {
+    color: rgba(255, 255, 255, .8);
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .hr-hint {
+        width: max-content;
+        font-size: 13px;
+        white-space: normal;
+    }
+
+    .hr-name {
+        max-width: calc(var(--u) * 7.2);
+        font-size: max(11px, calc(var(--u) * 1.1));
+    }
+
+    .hr-bubble {
+        max-width: 170px;
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hr-bubble,
+    .hr-flash.visible,
+    .hr-dizzy i,
+    .hr-fallen * {
+        animation: none !important;
+    }
+}
+
+/* ---------- Phrases, dans le panneau de configuration ---------- */
+
+.hr-phrases-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 290px;
+    margin: 8px 0;
+    overflow-y: auto;
+}
+
+.hr-phrases-list:empty {
+    display: none;
+}
+
+.hr-phrase-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hr-phrase-row .text-field {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.hr-phrase-row .icon-button {
+    flex: none;
+}

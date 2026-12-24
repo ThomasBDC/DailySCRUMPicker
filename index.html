@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="styles/bowling.css">
     <link rel="stylesheet" href="styles/vending.css">
     <link rel="stylesheet" href="styles/rocket.css">
+    <link rel="stylesheet" href="styles/horse.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -152,6 +153,11 @@
                         <span class="mode-icon">🚀</span>
                         <span class="mode-text"><strong>Le lancement de fusées</strong><small>Tout le monde décolle… sauf l'élu, dont le moteur tousse</small></span>
                     </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="horse">
+                        <span class="mode-icon">🐎</span>
+                        <span class="mode-text"><strong>La course à élimination</strong><small>Le premier cheval arrivé désigne l'élu, les autres repartent… en râlant</small></span>
+                    </label>
                 </div>
                 <!-- Description du mode choisi, reprise de sa carte -->
                 <p id="mode-description" class="mode-description"></p>
@@ -246,7 +252,7 @@
                         </div>
                         <input type="range" id="lineup-row-size" class="range-field" min="3" max="20" step="1">
                     </div>
-                    <p class="setting-hint">Les têtes sont recadrées automatiquement sur le visage de chaque photo (détection téléchargée à la première utilisation du mode).</p>
+                    <p class="setting-hint">Les têtes sont détourées automatiquement à partir des photos (environ 16 Mo téléchargés à la première utilisation du mode ; les photos restent dans ce navigateur).</p>
 
                     <div class="switch-list">
                         <label class="switch-row">
@@ -382,6 +388,45 @@
                             <input type="checkbox" class="switch" id="rocket-sound-input">
                         </label>
                     </div>
+                </div>
+
+                <!-- Réglages propres au mode La course à élimination -->
+                <div id="horse-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages de la course à élimination</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="horse-duration" class="field-label">Durée de la course</label>
+                            <output class="setting-value" id="horse-duration-value" for="horse-duration"></output>
+                        </div>
+                        <input type="range" id="horse-duration" class="range-field" min="2" max="25" step="1">
+                    </div>
+                    <p class="setting-hint">Du clic jusqu'à l'arrivée du premier cheval. Les têtes sont détourées automatiquement à partir des photos (environ 16 Mo téléchargés à la première utilisation du mode ; les photos restent dans ce navigateur).</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Chevaux bavards</strong><small>Ils râlent dans des bulles au départ, pendant la course et à l'arrivée</small></span>
+                            <input type="checkbox" class="switch" id="horse-talk-input">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Quand le vainqueur est désigné (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="horse">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Galop, cloche du départ, hennissements et déclic de la photo</small></span>
+                            <input type="checkbox" class="switch" id="horse-sound-input">
+                        </label>
+                    </div>
+
+                    <label for="horse-phrases-mood" class="field-label">Phrases des chevaux</label>
+                    <select id="horse-phrases-mood" class="text-field select-field"></select>
+                    <div id="horse-phrases-list" class="hr-phrases-list"></div>
+                    <div class="hr-phrase-row">
+                        <input type="text" id="horse-phrase-new" class="text-field" placeholder="Nouvelle phrase…" aria-label="Nouvelle phrase">
+                        <button type="button" id="horse-phrase-add" class="btn btn-secondary btn-sm">Ajouter</button>
+                    </div>
+                    <p class="setting-hint">Écrivez {nom} pour que le cheval cite le nom de son cavalier. Une liste vide : les chevaux se taisent à ce moment-là.</p>
+                    <button type="button" id="horse-phrases-reset" class="btn btn-ghost btn-sm" hidden>Rétablir les phrases d'origine</button>
                 </div>
 
                 <!-- Réglages propres au mode Pack opening -->

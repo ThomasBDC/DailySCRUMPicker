@@ -17,10 +17,11 @@ import { CLAW_DURATION_KEY, CLAW_TRICKS_KEY, CLAW_SOUND_KEY, parseClawDuration }
 import { BOWLING_TITLE_KEY, BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLING_SOUND_KEY, parseBowlingTitle, parseBowlingDuration } from './bowlingSettings.js';
 import { VENDING_DURATION_KEY, VENDING_JAMS_KEY, VENDING_SOUND_KEY, parseVendingDuration } from './vendingSettings.js';
 import { ROCKET_COUNTDOWN_KEY, ROCKET_DURATION_KEY, ROCKET_SOUND_KEY, parseRocketDuration } from './rocketSettings.js';
+import { HORSE_DURATION_KEY, HORSE_PHRASES_KEY, HORSE_SOUND_KEY, HORSE_TALK_KEY, parseHorseDuration, parseHorsePhrases } from './horseSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -250,6 +251,46 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du lancement de fusées invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Durée de la course à élimination, du clic à l'arrivée du premier cheval, en secondes
+        name: 'horseDuration',
+        storageKey: HORSE_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseHorseDuration
+    },
+    {
+        // Bulles de dialogue des chevaux, activées par défaut : seul « off » est stocké
+        name: 'horseTalk',
+        storageKey: HORSE_TALK_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bulles des chevaux invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Phrases des chevaux : { moment: [phrases] }, seuls les moments modifiés sont stockés
+        name: 'horsePhrases',
+        storageKey: HORSE_PHRASES_KEY,
+        read: raw => JSON.parse(raw),
+        write: value => JSON.stringify(value),
+        parse: parseHorsePhrases
+    },
+    {
+        // Bruitages de la course à élimination, activés par défaut : seul « off » est stocké
+        name: 'horseSound',
+        storageKey: HORSE_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bruitages de la course à élimination invalide');
             return value ? null : false;
         }
     },
