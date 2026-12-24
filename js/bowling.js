@@ -1,7 +1,8 @@
 // Sélecteur « Bowling humain » : les participants sont des quilles (corps habillé, tête détourée
 // de leur photo) au bout d'une piste rétro en 3D. Au clic, la boule — avec l'image choisie dans
 // les réglages — part dans les quilles : elles tombent, les dernières vacillent… et celle qui
-// reste debout est l'élu. Au clic suivant, la machine balaie la piste et repose les quilles restantes.
+// reste debout est l'élu. Pendant qu'il s'avance en dansant, la machine balaie la piste et repose les
+// quilles restantes derrière lui : au clic suivant, la boule repart aussitôt.
 //
 // Décor et quilles : bowlingScene.js ; chocs : bowlingPhysics.js. L'élu est tiré au hasard avant
 // le lancer ; la trajectoire de la boule est ensuite choisie pour l'éviter.
@@ -43,10 +44,18 @@ const LATE_GAP_MAX = 1.8;
 const LATE_FIRST = 0.9;            // de l'impact à la chute de la première retardataire
 const FALLOUT = 0.45;              // les quilles que personne n'a touchées tombent dans ce délai
 
+// L'élu quitte la piste en dansant pendant que la machine la range (s)
+const STAR_SPOT = { x: -1.3, z: 4 };   // où il finit sa danse, devant la piste, à l'opposé de la boule
+const STAR_JOY = 0.5;              // il saute d'abord de joie sur place
+const STAR_WALK = 1.2;             // de sa place à STAR_SPOT
+const STAR_CLEAR = 0.9;            // il est assez loin pour que la barre descende
+const STAR_EXIT = 0.8;             // au clic, il file sur le côté
+const STAR_EXIT_X = -8;            // hors champ
+
 // Entre deux lancers (s)
-const LIFT_TIME = 0.5;
 const SWEEP_TIME = 0.9;
 const RACK_TIME = 0.95;
+const BALL_RETURN = 0.9;           // la boule revient pendant que les quilles descendent
 
 // Chargement (ms)
 const LIST_DELAY = 200;            // attente de la liste des participants
@@ -116,6 +125,9 @@ export class BowlingPicker {
         this.pins = new Map();      // clé → { key, figure, body, state, ... }
         this.state = 'loading';     // loading | empty | racking | idle | searching | reveal | returning | done
         this.chosen = null;         // participant tiré
+        this.star = null;           // quille de l'élu, une fois sortie de la piste
+        this.tidying = null;        // rangement de la piste pendant la révélation (promesse)
+        this.tidied = false;        // rangement terminé : la boule peut repartir
         this.revealReady = false;
         this.run = 0;               // incrémenté à chaque annulation : les étapes en cours s'arrêtent
         this.timers = new Set();
@@ -420,8 +432,12 @@ export class BowlingPicker {
         this.world.advance(dt);
         this.tweens.forEach(tween => tween.fn(clamp((now - tween.start) / tween.length, 0, 1)));
         this.pins.forEach(pin => this.posePin(pin));
+        if (this.star) {
+            if (this.star.exit && this.time - this.star.exit.time >= STAR_EXIT) this.removeStar();
+            else this.posePin(this.star);
+        }
         this.stage.ball.position.copy(this.world.ball.pos);
-        this.placeCamera(1 - Math.exp(-Math.min(dt, 0.1) * (this.view === 'follow' ? 5 : 3.2)));
+        this.placeCamera(1 - Math.exp(-Math.min(dt, 0.1) * (this.view === 'follow' || this.star?.walk ? 5 : 3.2)));
         this.stage.updateBulbs(this.time, this.state === 'searching' ? 9 : this.state === 'reveal' ? 7 : 2.5);
         const { ball } = this.world;
         this.sounds.rolling(ball.active && ball.pos.z > DECK_END ? clamp(Math.hypot(ball.v.x, ball.v.z) / 10, 0, 1) : 0);
@@ -451,14 +467,43 @@ export class BowlingPicker {
         );
         if (pin.joy) {
             // L'élu saute de joie, les bras en l'air
+            const { x, z, stride, turn } = this.starStep(pin);
             const jump = Math.abs(Math.sin((this.time - pin.joy) * 5));
-            group.position.y += jump * 0.3 * body.scale;
-            group.rotation.y = Math.sin((this.time - pin.joy) * 2.5) * 0.22;
+            // En chemin, il saute plus haut, par-dessus les quilles tombées
+            group.position.set(x, jump * (0.3 + 0.35 * stride) * body.scale + 0.12 * stride, z);
+            group.rotation.y = Math.sin((this.time - pin.joy) * 2.5) * 0.22 + turn;
+            group.rotation.z += Math.sin((this.time - pin.joy) * 5) * 0.14 * stride;
             figure.setArms(1, Math.sin(this.time * 10) * 0.12);
         } else {
             const breath = Math.sin(this.time * 1.8 + pin.phase) * 0.03;
             figure.setArms(clamp(wobble * 3.2, 0, 0.7) + breath, Math.sin(t * 7 + pin.phase) * wobble);
         }
+    }
+
+    // Où en est l'élu : position au sol, élan (0 sur place, 1 en plein trajet) et orientation
+    starStep(pin) {
+        const { home } = pin.body;
+        if (!pin.walk) return { x: home.x, z: home.z, stride: 0, turn: 0 };
+        const t = clamp((this.time - pin.walk) / STAR_WALK, 0, 1);
+        const step = {
+            x: lerp(home.x, STAR_SPOT.x, smooth(t)),
+            z: lerp(home.z, STAR_SPOT.z, smooth(t)),
+            stride: Math.sin(Math.PI * t),
+            turn: 0
+        };
+        if (pin.exit) {
+            const out = clamp((this.time - pin.exit.time) / STAR_EXIT, 0, 1);
+            step.x = lerp(pin.exit.x, STAR_EXIT_X, out * out);
+            step.z = pin.exit.z;
+            step.stride = Math.max(step.stride, smooth(out * 3));
+            step.turn = -0.7 * smooth(out * 3);
+        }
+        return step;
+    }
+
+    removeStar() {
+        this.star?.figure.dispose();
+        this.star = null;
     }
 
     // Met la piste en accord avec la liste : quilles créées, mises à jour ou retirées, puis
@@ -479,7 +524,7 @@ export class BowlingPicker {
             this.stage.scene.add(figure.group);
             this.pins.set(key, {
                 key, figure, body: new PinBody(), order: Math.random(),
-                phase: Math.random() * Math.PI * 2, lift: 0, joy: 0
+                phase: Math.random() * Math.PI * 2, lift: 0, joy: 0, walk: 0, exit: null
             });
         });
         const pins = [...this.pins.values()];
@@ -511,6 +556,19 @@ export class BowlingPicker {
         this.stage.ball.visible = true;
     }
 
+    // La boule revient en roulant à sa place, depuis derrière la caméra
+    returnBall(run) {
+        this.resetBall();
+        const { ball } = this.stage;
+        const rest = ball.quaternion.clone();
+        const axis = new THREE.Vector3(1, 0, 0);
+        this.animateFor(BALL_RETURN, run, (t) => {
+            const z = lerp(BALL_BACK_Z, BALL_REST.z, 1 - (1 - t) * (1 - t));
+            this.world.ball.pos.z = z;
+            ball.quaternion.setFromAxisAngle(axis, (z - BALL_REST.z) / BALL_R).multiply(rest);
+        });
+    }
+
     // Range la machine : barre et plateau hors de vue
     hideMachine() {
         this.world.sweepZ = null;
@@ -539,6 +597,8 @@ export class BowlingPicker {
             // L'élu, déjà marqué comme passé, reste affiché jusqu'au clic,
             // sauf s'il est remis dans le tirage (nouveau tour, correction manuelle)
             if (keys.has(chosenKey)) this.abort();
+            else if (this.tidied) this.rack(false);
+            else this.listChanged = true;
             return;
         }
         if (this.state === 'returning') {
@@ -588,6 +648,7 @@ export class BowlingPicker {
         window.removeEventListener('resize', this.onResize);
         this.pins.forEach(pin => pin.figure.dispose());
         this.pins.clear();
+        this.removeStar();
         this.stage?.dispose();
         this.root.remove();
     }
@@ -618,6 +679,9 @@ export class BowlingPicker {
         this.chosen = null;
         this.revealReady = false;
         this.listChanged = false;
+        this.tidying = null;
+        this.tidied = false;
+        this.removeStar();
         this.world.reset();
         this.hideMachine();
         this.hideWinner();
@@ -851,7 +915,7 @@ export class BowlingPicker {
         }
     }
 
-    // Révélation : gros plan sur la dernière quille debout
+    // Révélation : gros plan sur la dernière quille debout, qui s'avance pendant le rangement
     async reveal(pin, run) {
         this.state = 'reveal';
         this.revealReady = false;
@@ -875,6 +939,8 @@ export class BowlingPicker {
         this.stage.setSign(this.chosen.name);
         this.confetti();
         this.refresh();
+        this.tidied = false;
+        this.tidying = this.tidyLane(pin, run);
         if (!await this.wait(0.8, run)) return;
         this.revealReady = true;
         this.refresh();
@@ -899,55 +965,57 @@ export class BowlingPicker {
         if (this.stage.signText !== this.title) this.stage.setSign(this.title);
     }
 
-    // Clic après la révélation : l'élu s'envole, la barre balaie la piste, puis la machine
-    // repose les quilles restantes et la boule repart
+    // Pendant la révélation : l'élu quitte la piste en dansant, la barre la balaie, puis la machine
+    // repose les quilles restantes. Renvoie false si le lancer a été annulé entre-temps.
+    async tidyLane(pin, run) {
+        if (!await this.wait(STAR_JOY, run)) return false;
+        this.pins.delete(pin.key);
+        this.world.bodies = this.world.bodies.filter(body => body !== pin.body);
+        this.star = pin;
+        pin.walk = this.time;
+        if (!await this.wait(STAR_CLEAR, run)) return false;
+        if (this.pins.size && !await this.sweepLane(run)) return false;
+
+        this.returnBall(run);
+        // La liste a pu changer entre-temps ; après le clic, l'élu peut même y avoir été remis
+        this.list = this.list.filter(p => participantKey(p) !== pin.key || this.state === 'returning');
+        this.listChanged = false;
+        this.rack(true);
+        if (this.list.length) {
+            if (!await this.lowerPins(run)) return false;
+            // Le plateau finit de remonter
+            if (!await this.wait(0.45, run)) return false;
+            if (this.listChanged) this.rack(false);
+            this.listChanged = false;
+        }
+        this.tidied = true;
+        return true;
+    }
+
+    // Clic après la révélation : l'élu file sur le côté et la boule repart aussitôt
+    // (ou dès que la machine a fini, si le clic arrive plus tôt)
     async dismissChosen() {
-        const run = ++this.run;
+        const { run, star } = this;
         const key = participantKey(this.chosen);
-        const pin = this.pins.get(key);
         this.audio?.stopPickSound();
-        this.hideWinner();
         this.list = this.list.filter(p => participantKey(p) !== key);
+        this.hideWinner();
         this.chosen = null;
         this.revealReady = false;
-        this.listChanged = false;
         this.state = 'returning';
         this.view = 'idle';
         this.refresh();
-
-        if (pin) {
-            pin.joy = 0;
-            this.world.bodies = this.world.bodies.filter(body => body !== pin.body);
-            const lifted = await this.animateFor(LIFT_TIME, run, (t) => {
-                pin.lift = t * t * (SIGN_BOTTOM + 1);
-                pin.figure.group.visible = pin.lift < SIGN_BOTTOM + 0.4;
-            });
-            if (!lifted) return;
-            this.removePin(pin);
+        if (star) {
+            const { x, z } = this.starStep(star);
+            star.exit = { time: this.time, x, z };
         }
-        if (this.pins.size && !await this.sweepLane(run)) return;
 
-        this.resetBall();
-        // La liste a pu changer pendant que la machine travaillait
+        if (!await this.tidying || run !== this.run) return;
         if (!this.list.length) {
-            this.rack(false);
             this.state = 'done';
             this.refresh();
             return;
         }
-        this.rack(true);
-        if (!await this.lowerPins(run)) return;
-        if (this.listChanged) {
-            this.listChanged = false;
-            this.rack(false);
-            if (!this.list.length) {
-                this.state = 'empty';
-                this.refresh();
-                return;
-            }
-        }
-        if (!await this.wait(0.45, run)) return;
-        // Une fois les quilles en place, la boule repart toute seule
         this.state = 'idle';
         this.search();
     }
@@ -1002,9 +1070,12 @@ export class BowlingPicker {
             aim.set(x * 0.8, 1, z * 0.8);
             eye.set(x * 0.6, 3.1, z * 0.8 + 6.2 + Math.min(2, spread * 0.8));
         } else if (this.view === 'reveal' && this.revealed) {
-            const { home, scale } = this.revealed.body;
-            aim.set(home.x, 0.78 * scale, home.z);
-            eye.set(home.x * 0.85, 1.6 * scale + 0.1, home.z + 5.5 * scale);
+            // L'élu, que l'on suit quand il s'avance
+            const { scale } = this.revealed.body;
+            const { x, z, stride } = this.starStep(this.revealed);
+            aim.set(x, (0.78 + 0.35 * stride) * scale, z);
+            // Un peu de recul en chemin : il saute plus haut, et la caméra a un temps de retard
+            eye.set(x * 0.85, 1.6 * scale + 0.1, z + 5.5 * scale + 2.4 * stride);
         } else {
             aim.set(0, 1.5, 0);
             eye.set(0, 4.9, 10.4);
