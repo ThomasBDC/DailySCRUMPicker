@@ -42,6 +42,25 @@ const FRAME = 16;             // px, montants de la machine autour de la vitrine
 const FALL_TIME = 520;        // ms, une figurine qui tombe
 const SLIDE_TIME = 600;       // ms, les figurines se tassent
 const TRICK_CHANCE = 0.35;    // probabilité d'une fausse prise avant la bonne
+const TRICK_MAX_SPEED = 3;    // pas de fausse prise s'il faut accélérer davantage pour tenir la durée réglée
+const WANDER_SHARE = 0.3;     // part minimale de la durée passée à hésiter au-dessus du tas (sans fausse prise)
+const WANDER_MIN = 450;       // ms, en dessous la pince ne fait pas de trajet de plus
+// Étapes de la prise (ms, à vitesse normale : voir catchTime)
+const STEP = {
+    aim: 150,                 // arrêt après un trajet
+    open: 300,                // les griffes s'ouvrent
+    touch: 80,                // arrivée sur la figurine
+    close: 400,               // les griffes se referment
+    lifted: 60,               // fin de la remontée
+    hover: 250,               // arrêt au-dessus de la zone des gagnants
+    // Fausse prise
+    slipLift: 700,            // elle remonte à peine
+    slipHold: 150,
+    slipLook: 350,            // la figurine est retombée
+    slipRise: 650,            // la pince remonte à vide
+    slipPause: 50,
+    slipClose: 350
+};
 const EASE_FALL = 'cubic-bezier(.55, 0, 1, .45)';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -240,6 +259,8 @@ export class ClawPicker {
         this.run = 0;               // incrémenté à chaque annulation : les étapes en cours s'arrêtent
         this.timers = new Set();
         this.claw = { x: 0, drop: 0 };
+        this.speed = 1;             // rythme du tirage : accélère les étapes pour tenir la durée réglée
+        this.clock = 0;             // heure prévue de la fin de l'étape en cours (performance.now)
         this.unit = 12;
 
         this.buildDom();
@@ -589,9 +610,9 @@ export class ClawPicker {
         this.clawEl.classList.toggle('is-open', open);
     }
 
-    // Durée d'un trajet horizontal jusqu'à `x`
-    travelTime(x) {
-        return clamp((Math.abs(x - this.claw.x) / Math.max(200, this.gw * 0.55)) * 1000, 280, 1400);
+    // Durée d'un trajet horizontal jusqu'à `x` (ms, à vitesse normale)
+    travelTime(x, from = this.claw.x) {
+        return clamp((Math.abs(x - from) / Math.max(200, this.gw * 0.55)) * 1000, 280, 1400);
     }
 
     // Une position au hasard au-dessus du tas, à bonne distance de la position actuelle
@@ -881,24 +902,89 @@ export class ClawPicker {
         this.audio?.playSelectionMusic('claw');
         if (!await this.wait(0.45, run)) return;
 
-        // La pince se promène au-dessus du tas
-        let remaining = this.duration * 1000;
-        while (remaining > 250) {
-            const x = this.randomPileX();
-            const ms = this.travelTime(x);
-            this.clawTo(x, this.parkDrop(), ms);
-            this.sounds.motor(ms / 1000);
-            if (!await this.wait((ms + 150) / 1000, run)) return;
-            remaining -= ms + 150;
+        // La pince part : elle lâchera l'élu dans la zone des gagnants `duration` secondes plus tard
+        const total = this.duration * 1000;
+        const toy = this.toys.get(chosenKey);
+        this.clock = performance.now();
+        const release = this.clock + total;
+
+        // Fausse prise : une autre figurine est attrapée puis lâchée, si la durée réglée en laisse le temps
+        let decoy = null;
+        if (this.tricks && this.pileOrder.length > 1 && Math.random() < TRICK_CHANCE) {
+            decoy = this.toys.get(pick(this.pileOrder.filter(key => key !== chosenKey)));
+            if (this.catchTime(toy, decoy) / total > TRICK_MAX_SPEED) decoy = null;
         }
 
-        // Fausse prise : une autre figurine est attrapée puis lâchée
-        if (this.tricks && this.pileOrder.length > 1 && Math.random() < TRICK_CHANCE) {
-            const decoy = this.toys.get(pick(this.pileOrder.filter(key => key !== chosenKey)));
-            if (!await this.grab(decoy, run, true)) return;
+        // La pince se promène au-dessus du tas pendant le temps que la prise laisse libre
+        const wander = Math.max(decoy ? 0 : total * WANDER_SHARE, total - this.catchTime(toy, decoy));
+        if (!await this.wander(wander, run)) return;
+
+        // Le reste s'accélère (ou ralentit) pour tenir exactement dans le temps restant
+        this.speed = this.catchTime(toy, decoy) / (release - this.clock);
+        if (decoy && !await this.grab(decoy, run, true)) return;
+        if (!await this.grab(toy, run, false)) return;
+        this.deliver(toy, run);
+    }
+
+    // Durée à vitesse normale (ms), depuis la position actuelle de la pince, pour attraper l'élu
+    // et l'amener au-dessus de la zone des gagnants, après une éventuelle fausse prise.
+    // Doit additionner les mêmes étapes que grab() et deliver().
+    catchTime(toy, decoy) {
+        const reach = (target, from) => this.travelTime(target.x, from) + STEP.aim + STEP.open
+            + this.descentTime(this.dropTo(target)) + STEP.touch + STEP.close;
+        let time = 0;
+        let from = this.claw.x;
+        if (decoy) {
+            time += reach(decoy, from) + STEP.slipLift + STEP.slipHold + FALL_TIME + STEP.slipLook
+                + STEP.slipRise + STEP.slipPause + STEP.slipClose;
+            from = decoy.x;
         }
-        if (!await this.grab(this.toys.get(chosenKey), run, false)) return;
-        this.deliver(this.toys.get(chosenKey), run);
+        return time + reach(toy, from) + this.descentTime(this.dropTo(toy)) + STEP.lifted
+            + this.travelTime(this.winSlot(this.winners.length).x, toy.x) + STEP.hover;
+    }
+
+    // La pince se promène au-dessus du tas pendant `ms`. Renvoie false si le tirage a été annulé.
+    async wander(ms, run) {
+        this.speed = 1;
+        let remaining = ms;
+        while (remaining >= WANDER_MIN) {
+            const x = this.randomPileX();
+            let leg = this.travelTime(x) + STEP.aim;
+            // Le dernier trajet occupe tout le temps restant
+            if (remaining - leg < WANDER_MIN) leg = remaining;
+            this.clawTo(x, this.parkDrop(), leg - STEP.aim);
+            this.sounds.motor((leg - STEP.aim) / 1000);
+            if (!await this.step(leg, run)) return false;
+            remaining -= leg;
+        }
+        return true;
+    }
+
+    // Longueur de câble pour attraper une figurine, et durée de la descente (ms, à vitesse normale)
+    dropTo(toy) {
+        return Math.max(this.parkDrop(), toy.y - RAIL_Y - HOLD * this.unit);
+    }
+
+    descentTime(drop) {
+        return clamp(500 + (drop / this.unit) * 45, 600, 1400);
+    }
+
+    // Durée réelle (ms) d'un mouvement prévu pour `ms`, au rythme du tirage
+    paced(ms) {
+        return ms / this.speed;
+    }
+
+    // Attend la fin d'une étape de `ms`, au rythme du tirage. L'attente vise une heure fixe :
+    // les retards des minuteries ne s'accumulent pas. Renvoie false si le tirage a été annulé.
+    step(ms, run) {
+        this.clock += this.paced(ms);
+        return this.wait(Math.max(0, this.clock - performance.now()) / 1000, run);
+    }
+
+    // Déplace la pince au rythme du tirage, moteur en marche
+    drive(x, drop, ms, ease) {
+        this.clawTo(x, drop, this.paced(ms), ease);
+        this.sounds.motor(this.paced(ms) / 1000);
     }
 
     // La pince descend sur la figurine et l'attrape ; avec `slip`, elle la lâche en remontant.
@@ -906,23 +992,21 @@ export class ClawPicker {
     async grab(toy, run, slip) {
         const u = this.unit;
         let ms = this.travelTime(toy.x);
-        this.clawTo(toy.x, this.parkDrop(), ms);
-        this.sounds.motor(ms / 1000);
-        if (!await this.wait((ms + 150) / 1000, run)) return false;
+        this.drive(toy.x, this.parkDrop(), ms);
+        if (!await this.step(ms + STEP.aim, run)) return false;
 
         this.setClawOpen(true);
         this.sounds.clack(0.5);
-        if (!await this.wait(0.3, run)) return false;
+        if (!await this.step(STEP.open, run)) return false;
 
         // Descente : la pince passe derrière les figurines des rangs de devant
         const row = this.slots.get(toy.key)?.row ?? 0;
         this.clawEl.style.zIndex = String(21 + row * 2);
-        const drop = Math.max(this.parkDrop(), toy.y - RAIL_Y - HOLD * u);
-        ms = clamp(500 + (drop / u) * 45, 600, 1400);
+        const drop = this.dropTo(toy);
+        ms = this.descentTime(drop);
         this.root.classList.add('is-pressed');
-        this.clawTo(toy.x, drop, ms);
-        this.sounds.motor(ms / 1000);
-        if (!await this.wait((ms + 80) / 1000, run)) return false;
+        this.drive(toy.x, drop, ms);
+        if (!await this.step(ms + STEP.touch, run)) return false;
         this.root.classList.remove('is-pressed');
 
         // Les griffes se referment : la figurine se redresse dans la pince
@@ -930,15 +1014,14 @@ export class ClawPicker {
         this.sounds.clack(1);
         this.held = toy;
         toy.zone = 'held';
-        this.moveToy(toy, toy.x, RAIL_Y + drop + HOLD * u, 0, 1, 220);
-        if (!await this.wait(0.4, run)) return false;
+        this.moveToy(toy, toy.x, RAIL_Y + drop + HOLD * u, 0, 1, this.paced(220));
+        if (!await this.step(STEP.close, run)) return false;
         toy.el.classList.add('is-held');
 
         if (slip) {
             // Elle remonte à peine… et lâche tout
-            this.clawTo(toy.x, Math.max(this.parkDrop(), drop - 6 * u), 700, 'ease-out');
-            this.sounds.motor(0.7);
-            if (!await this.wait(0.85, run)) return false;
+            this.drive(toy.x, Math.max(this.parkDrop(), drop - 6 * u), STEP.slipLift, 'ease-out');
+            if (!await this.step(STEP.slipLift + STEP.slipHold, run)) return false;
             this.setClawOpen(true);
             this.sounds.slip();
             this.flashMarquee('Raté !');
@@ -946,24 +1029,22 @@ export class ClawPicker {
             toy.zone = 'pile';
             toy.el.classList.remove('is-held');
             const slot = this.slots.get(toy.key);
-            this.moveToy(toy, slot.x + toy.jx * u, slot.y + toy.jy * u, toy.rot, 1, FALL_TIME, EASE_FALL);
-            if (!await this.wait(FALL_TIME / 1000, run)) return false;
+            this.moveToy(toy, slot.x + toy.jx * u, slot.y + toy.jy * u, toy.rot, 1, this.paced(FALL_TIME), EASE_FALL);
+            if (!await this.step(FALL_TIME, run)) return false;
             this.land(toy);
             this.sounds.thud();
-            if (!await this.wait(0.35, run)) return false;
+            if (!await this.step(STEP.slipLook, run)) return false;
             this.clawEl.style.zIndex = '';
-            this.clawTo(toy.x, this.parkDrop(), 650);
-            this.sounds.motor(0.65);
-            if (!await this.wait(0.7, run)) return false;
+            this.drive(toy.x, this.parkDrop(), STEP.slipRise);
+            if (!await this.step(STEP.slipRise + STEP.slipPause, run)) return false;
             this.setClawOpen(false);
             this.sounds.clack(0.5);
-            return this.wait(0.35, run);
+            return this.step(STEP.slipClose, run);
         }
 
         // Remontée avec la figurine, qui passe ensuite devant tout le monde
-        this.clawTo(toy.x, this.parkDrop(), ms);
-        this.sounds.motor(ms / 1000);
-        if (!await this.wait((ms + 60) / 1000, run)) return false;
+        this.drive(toy.x, this.parkDrop(), ms);
+        if (!await this.step(ms + STEP.lifted, run)) return false;
         this.clawEl.style.zIndex = '96';
         toy.el.style.zIndex = '95';
         return true;
@@ -973,9 +1054,8 @@ export class ClawPicker {
     async deliver(toy, run) {
         const target = this.winSlot(this.winners.length);
         const ms = this.travelTime(target.x);
-        this.clawTo(target.x, this.parkDrop(), ms);
-        this.sounds.motor(ms / 1000);
-        if (!await this.wait((ms + 250) / 1000, run)) return;
+        this.drive(target.x, this.parkDrop(), ms);
+        if (!await this.step(ms + STEP.hover, run)) return;
 
         this.setClawOpen(true);
         this.sounds.clack(0.6);

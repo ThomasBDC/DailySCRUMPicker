@@ -119,7 +119,7 @@ export const SETTINGS = [
         }
     },
     {
-        // Durée pendant laquelle la pince infernale hésite avant de descendre, en secondes
+        // Durée du tirage de la pince infernale, de son départ au lâcher de l'élu, en secondes
         name: 'clawDuration',
         storageKey: CLAW_DURATION_KEY,
         read: raw => Number(raw),

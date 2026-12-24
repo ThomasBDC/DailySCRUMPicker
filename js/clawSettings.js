@@ -1,7 +1,7 @@
 // Réglages du mode La pince infernale, sauvegardés dans le localStorage
 // (et exportés via SETTINGS dans settings.js).
 
-// Durée pendant laquelle la pince hésite au-dessus des figurines avant de descendre (secondes)
+// Durée du tirage, du départ de la pince jusqu'à ce qu'elle lâche l'élu dans la zone des gagnants (secondes)
 export const CLAW_DURATION_KEY = 'dsp_claw_duration';
 export const CLAW_DURATION_DEFAULT = 4;
 export const CLAW_DURATION_MIN = 1;
@@ -20,7 +20,7 @@ export const CLAW_SOUND_KEY = 'dsp_claw_sound';
 export function parseClawDuration(value) {
     if (value === null) return null;
     const seconds = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-    if (typeof seconds !== 'number' || !Number.isFinite(seconds)) throw new Error('Durée de recherche de la pince infernale invalide');
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds)) throw new Error('Durée du tirage de la pince infernale invalide');
     const stepped = Math.round(seconds / CLAW_DURATION_STEP) * CLAW_DURATION_STEP;
     const clamped = Math.min(CLAW_DURATION_MAX, Math.max(CLAW_DURATION_MIN, stepped));
     return clamped === CLAW_DURATION_DEFAULT ? null : clamped;
@@ -42,7 +42,7 @@ export function saveClawDuration(seconds) {
         if (seconds === CLAW_DURATION_DEFAULT) localStorage.removeItem(CLAW_DURATION_KEY);
         else localStorage.setItem(CLAW_DURATION_KEY, String(seconds));
     } catch (error) {
-        console.warn('Erreur lors de la sauvegarde de la durée de recherche de la pince :', error);
+        console.warn('Erreur lors de la sauvegarde de la durée du tirage de la pince :', error);
     }
 }
 
