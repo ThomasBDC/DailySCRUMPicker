@@ -9,6 +9,7 @@ import { RubikPicker } from './rubik.js';
 import { LineupPicker } from './lineup.js';
 import { ClawPicker } from './claw.js';
 import { BowlingPicker } from './bowling.js';
+import { VendingPicker } from './vending.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -36,6 +37,7 @@ class Game {
         this.lineup = null;
         this.claw = null;
         this.bowling = null;
+        this.vending = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -127,6 +129,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'vending') {
+            this.vending = new VendingPicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -156,6 +163,8 @@ class Game {
                 this.claw.setParticipants(event.detail);
             } else if (this.currentPicker === 'bowling' && this.bowling) {
                 this.bowling.setParticipants(event.detail);
+            } else if (this.currentPicker === 'vending' && this.vending) {
+                this.vending.setParticipants(event.detail);
             }
         });
         
@@ -210,7 +219,23 @@ class Game {
         if (this.bowling && type !== 'bowling') {
             this.bowling.hide();
         }
-        if (type === 'bowling') {
+        if (this.vending && type !== 'vending') {
+            this.vending.hide();
+        }
+        if (type === 'vending') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.vending) {
+                this.vending = new VendingPicker(document.body, this.audioManager);
+            } else {
+                this.vending.show();
+            }
+            this.vending.setParticipants(this.participantManager.participants);
+        } else if (type === 'bowling') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -378,6 +403,10 @@ class Game {
         if (bowlingSettings) {
             bowlingSettings.hidden = this.currentPicker !== 'bowling';
         }
+        const vendingSettings = panelElement('vending-settings');
+        if (vendingSettings) {
+            vendingSettings.hidden = this.currentPicker !== 'vending';
+        }
     }
 
     createPersons(participants) {
@@ -435,6 +464,14 @@ class Game {
                 this.bowling = new BowlingPicker(document.body, this.audioManager);
             }
             this.bowling.setParticipants(participants);
+            return;
+        }
+
+        if (this.currentPicker === 'vending') {
+            if (!this.vending) {
+                this.vending = new VendingPicker(document.body, this.audioManager);
+            }
+            this.vending.setParticipants(participants);
             return;
         }
 
@@ -499,6 +536,10 @@ class Game {
         } else if (this.currentPicker === 'bowling') {
             if (this.bowling) {
                 this.bowling.reset();
+            }
+        } else if (this.currentPicker === 'vending') {
+            if (this.vending) {
+                this.vending.reset();
             }
         } else {
             // Mode 3D
@@ -574,6 +615,13 @@ class Game {
         if (this.currentPicker === 'bowling') {
             if (this.bowling) {
                 this.bowling.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'vending') {
+            if (this.vending) {
+                this.vending.setParticipants(participants);
             }
             return;
         }

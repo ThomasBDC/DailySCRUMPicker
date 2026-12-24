@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="styles/lineup.css">
     <link rel="stylesheet" href="styles/claw.css">
     <link rel="stylesheet" href="styles/bowling.css">
+    <link rel="stylesheet" href="styles/vending.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -139,6 +140,11 @@
                         <input type="radio" name="picker-type" value="bowling">
                         <span class="mode-icon">🎳</span>
                         <span class="mode-text"><strong>Bowling humain</strong><small>La boule fonce dans l'équipe : la dernière quille debout est l'élue</small></span>
+                    </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="vending">
+                        <span class="mode-icon">🥤</span>
+                        <span class="mode-text"><strong>Le distributeur de boissons</strong><small>La machine tremble et une canette tombe… sauf si elle reste coincée : à vous de secouer !</small></span>
                     </label>
                 </div>
 
@@ -305,6 +311,35 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Boule qui roule, quilles qui tombent, machine et jingle de victoire</small></span>
                             <input type="checkbox" class="switch" id="bowling-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode Le distributeur de boissons -->
+                <div id="vending-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du distributeur de boissons</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="vending-duration" class="field-label">Durée du tirage</label>
+                            <output class="setting-value" id="vending-duration-value" for="vending-duration"></output>
+                        </div>
+                        <input type="range" id="vending-duration" class="range-field" min="2" max="15" step="1">
+                    </div>
+                    <p class="setting-hint">Temps entre la pièce et la chute de la canette dans le compartiment, sans compter les secousses si elle se coince. Les photos sont recadrées automatiquement sur le visage.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Canettes coincées</strong><small>De temps en temps, la canette reste bloquée : cliquez plusieurs fois pour secouer la machine</small></span>
+                            <input type="checkbox" class="switch" id="vending-jams-input">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant les tremblements et quand la canette est servie (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="vending">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Pièce, tremblements, chute, coups dans la machine et pschitt</small></span>
+                            <input type="checkbox" class="switch" id="vending-sound-input">
                         </label>
                     </div>
                 </div>

@@ -1,0 +1,797 @@
+/* ===== Sélecteur "Le distributeur de boissons" ===== */
+
+/* --u : unité de taille des canettes (px), calculée d'après la place disponible.
+   Les dimensions de la machine (--cab-*, --mh, --glass-*, --panel-w, --tray-h…) sont calculées
+   en JS (vending.js). --shake : force des tremblements. */
+.vending-picker {
+    --u: 12px;
+    --shake: 0;
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #e9c39b;
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.vending-picker.is-clickable {
+    cursor: pointer;
+}
+
+/* ---------- Salle de pause ---------- */
+
+.vd-room {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 60% 75% at 50% 45%, rgba(190, 235, 255, .55), transparent 70%),
+        linear-gradient(180deg, rgba(60, 30, 20, .45), transparent 35%),
+        repeating-linear-gradient(90deg, rgba(120, 70, 40, .07) 0 2px, transparent 2px 90px),
+        linear-gradient(180deg, #d99a6c, #e9b98c);
+}
+
+/* Plinthe et carrelage */
+.vd-room::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--cab-top) + var(--cab-h) - 34px);
+    bottom: 0;
+    border-top: 12px solid #7a4a35;
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, .3), transparent 60%),
+        repeating-linear-gradient(90deg, #58627a 0 80px, #6b7691 80px 160px);
+}
+
+.vd-sign,
+.vd-bin,
+.vd-bin-back {
+    display: none;
+}
+
+.has-side .vd-sign,
+.has-side .vd-bin,
+.has-side .vd-bin-back {
+    display: block;
+}
+
+/* La pancarte que personne ne respecte */
+.vd-sign {
+    position: absolute;
+    left: calc(var(--cab-left) + var(--cab-w) + 32px);
+    top: calc(var(--cab-top) + var(--cab-h) * .22);
+    width: 140px;
+    padding: 12px 10px;
+    border: 4px solid #1f2430;
+    border-radius: 6px;
+    background: #ffd43b;
+    box-shadow: 0 8px 16px rgba(60, 25, 10, .35);
+    color: #1f2430;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.15;
+    text-align: center;
+    text-transform: uppercase;
+    transform: rotate(3deg);
+}
+
+.vd-sign b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 28px;
+}
+
+.vd-sign small {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: none;
+}
+
+/* Poubelle de recyclage : l'ouverture derrière la canette jetée, le bac devant */
+.vd-bin-back,
+.vd-bin {
+    position: absolute;
+    left: calc(var(--cab-left) - 165px);
+    width: 110px;
+}
+
+.vd-bin-back {
+    top: calc(var(--cab-top) + var(--cab-h) - 132px);
+    height: 24px;
+    border-radius: 50%;
+    background: #0d3b22;
+    box-shadow: 0 0 0 5px #37b36a;
+}
+
+.vd-bin {
+    top: calc(var(--cab-top) + var(--cab-h) - 120px);
+    z-index: 31;
+    height: 124px;
+    background: linear-gradient(90deg, #1b7a43, #37b36a 35%, #2a9958 70%, #14592f);
+    clip-path: path('M 0 0 A 55 13 0 0 0 110 0 L 99 124 L 11 124 Z');
+    color: rgba(255, 255, 255, .85);
+    font-size: 46px;
+    line-height: 136px;
+    text-align: center;
+    transition: filter .35s ease;
+}
+
+.is-party .vd-bin {
+    filter: brightness(.42);
+}
+
+/* ---------- Machine ---------- */
+
+.vd-shadow {
+    position: absolute;
+    left: calc(var(--cab-left) - 14px);
+    top: calc(var(--cab-top) + var(--cab-h) - 12px);
+    width: calc(var(--cab-w) + 28px);
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(10, 14, 28, .6);
+    filter: blur(8px);
+}
+
+.vd-cabinet {
+    position: absolute;
+    left: var(--cab-left);
+    top: var(--cab-top);
+    width: var(--cab-w);
+    height: var(--cab-h);
+    border-radius: 18px 18px 8px 8px;
+    background: linear-gradient(90deg, #0b3b7a 0%, #1466c4 7%, #1b7be0 50%, #1466c4 93%, #0b3b7a 100%);
+    box-shadow:
+        inset 0 0 0 3px rgba(255, 255, 255, .16),
+        inset 0 -14px 0 rgba(4, 18, 44, .55),
+        0 0 80px rgba(120, 210, 255, .4);
+    transform-origin: 50% 100%;
+}
+
+.is-shaking .vd-cabinet {
+    animation: vdTremble .13s linear infinite;
+}
+
+@keyframes vdTremble {
+    0%, 100% { transform: translate(calc(var(--shake) * -3px), 0) rotate(calc(var(--shake) * -.25deg)); }
+    25% { transform: translate(calc(var(--shake) * 1px), calc(var(--shake) * -2px)); }
+    50% { transform: translate(calc(var(--shake) * 3px), 0) rotate(calc(var(--shake) * .25deg)); }
+    75% { transform: translate(calc(var(--shake) * -1px), calc(var(--shake) * -1px)); }
+}
+
+/* Fronton : enseigne, ou nom de l'élu */
+.vd-marquee {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 9px;
+    height: calc(var(--mh) - 18px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #fff, #d5f1ff);
+    box-shadow: 0 0 26px rgba(170, 230, 255, .7), inset 0 0 0 2px #8fd3f7;
+}
+
+.vd-title {
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    color: #0f5fb8;
+    font-family: 'Lobster', 'Inter', cursive;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.has-name .vd-title {
+    color: #d6293e;
+}
+
+.is-stuck .vd-title {
+    animation: vdBlink .6s steps(2) infinite;
+}
+
+@keyframes vdBlink {
+    50% { opacity: .35; }
+}
+
+/* Vitrine : les canettes y sont positionnées en px depuis son coin haut gauche */
+.vd-glass {
+    position: absolute;
+    left: var(--frame);
+    top: var(--mh);
+    width: var(--glass-w);
+    height: var(--glass-h);
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #e4f6ff 0%, #a9cfe6 12%, #5c88a8 100%);
+    box-shadow: 0 0 0 4px #08264f;
+}
+
+.vd-shelves,
+.vd-stage,
+.vd-coils,
+.vd-drop,
+.vd-trayload,
+.vd-front {
+    position: absolute;
+    inset: 0;
+}
+
+.vd-front {
+    z-index: 30;
+    pointer-events: none;
+}
+
+.vd-shelf {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--u) * 1.5);
+    border-top: calc(var(--u) * .18) solid #f8fbfd;
+    background: linear-gradient(180deg, #cfd8df, #8d9aa5);
+    box-shadow: 0 calc(var(--u) * .5) calc(var(--u) * .9) rgba(10, 35, 60, .45);
+}
+
+.vd-shelf span {
+    position: absolute;
+    top: calc(var(--u) * .16);
+    padding: 0 calc(var(--u) * .5);
+    border-radius: calc(var(--u) * .2);
+    background: #10233c;
+    color: #ffe066;
+    font: 800 calc(var(--u) * .8) / calc(var(--u) * 1) var(--font, 'Inter', sans-serif);
+    transform: translateX(-50%);
+}
+
+/* Spirale : anneau ouvert vers le haut, devant le bas de la canette */
+.vd-coil {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.vd-coil b {
+    position: absolute;
+    left: calc(var(--u) * -2.6);
+    top: calc(var(--u) * -2.6);
+    width: calc(var(--u) * 5.2);
+    height: calc(var(--u) * 5.2);
+    border: calc(var(--u) * .24) solid #56626e;
+    border-top-color: transparent;
+    border-radius: 50%;
+    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .7));
+}
+
+.vd-coil.is-turning b {
+    animation: vdTurn .375s linear infinite;
+}
+
+@keyframes vdTurn {
+    to { transform: rotate(360deg); }
+}
+
+/* Reflets sur la vitre */
+.vd-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg,
+        transparent 0 18%, rgba(255, 255, 255, .13) 18% 25%, transparent 25% 60%,
+        rgba(255, 255, 255, .09) 60% 63%, transparent 63%);
+    box-shadow: inset 0 0 30px rgba(5, 30, 60, .45);
+}
+
+/* ---------- Canettes ---------- */
+
+/* Point d'ancrage (0 × 0) : le centre de la canette */
+.vd-can-pos {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.vd-can {
+    position: absolute;
+    left: calc(var(--u) * -2.3);
+    top: calc(var(--u) * -4);
+    width: calc(var(--u) * 4.6);
+    height: calc(var(--u) * 8);
+    transform-origin: 50% 100%;
+    transition: opacity .3s ease, transform .18s ease, filter .12s linear;
+}
+
+.vd-lid,
+.vd-foot {
+    position: absolute;
+    left: calc(var(--u) * .42);
+    right: calc(var(--u) * .42);
+    background: linear-gradient(90deg, #7d8790, #f8fafc 28%, #c3cbd2 55%, #eef2f5 72%, #6c757d);
+}
+
+.vd-lid {
+    top: 0;
+    height: calc(var(--u) * 1);
+    border-radius: calc(var(--u) * .3) calc(var(--u) * .3) 0 0;
+    clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+
+.vd-foot {
+    bottom: 0;
+    height: calc(var(--u) * .8);
+    border-radius: 0 0 calc(var(--u) * .5) calc(var(--u) * .5);
+}
+
+.vd-tab {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--u) * -.14);
+    width: calc(var(--u) * 1);
+    height: calc(var(--u) * .2);
+    border-radius: calc(var(--u) * .1);
+    background: #98a2ab;
+    transform-origin: 0 100%;
+    transition: transform .15s ease-out;
+}
+
+.is-opened .vd-tab {
+    transform: rotate(-32deg);
+}
+
+.vd-body {
+    position: absolute;
+    inset: calc(var(--u) * .7) 0 calc(var(--u) * .45);
+    overflow: hidden;
+    border-radius: calc(var(--u) * .6) / calc(var(--u) * .5);
+    background:
+        radial-gradient(ellipse 95% 34% at 20% 78%, var(--wave) 0 98%, transparent 100%),
+        var(--base);
+}
+
+/* Volume du cylindre, par-dessus la photo et l'étiquette */
+.vd-body::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+        rgba(0, 0, 0, .5) 0, rgba(0, 0, 0, .08) 13%, rgba(255, 255, 255, .42) 21%, rgba(255, 255, 255, .06) 33%,
+        transparent 62%, rgba(0, 0, 0, .14) 80%, rgba(0, 0, 0, .52) 100%);
+}
+
+.vd-face {
+    position: absolute;
+    left: calc(var(--u) * .5);
+    top: calc(var(--u) * .4);
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 4.3);
+    overflow: hidden;
+    border: calc(var(--u) * .16) solid #fff;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .22);
+}
+
+.vd-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.vd-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: calc(var(--u) * 1.6);
+    font-weight: 900;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+}
+
+.vd-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--u) * .35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--u) * 1.5);
+    background: rgba(12, 16, 28, .78);
+    font: 800 calc(var(--u) * 1) / 1.2 var(--font, 'Inter', sans-serif);
+}
+
+.vd-name span {
+    max-width: 100%;
+    padding: 0 calc(var(--u) * .15);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Pendant les tremblements et les secousses, chaque canette s'agite à son rythme */
+.is-shaking .vd-stage .vd-can,
+.is-kicked .vd-stage .vd-can {
+    animation: vdJiggle var(--jiggle) var(--delay) ease-in-out infinite alternate;
+}
+
+@keyframes vdJiggle {
+    from { transform: translateY(0) rotate(calc(var(--shake) * -5deg)); }
+    50% { transform: translateY(calc(var(--u) * var(--shake) * -.3)); }
+    to { transform: translateY(0) rotate(calc(var(--shake) * 5deg)); }
+}
+
+.is-running .vd-stage .vd-can {
+    filter: brightness(.62) saturate(.8);
+}
+
+.is-running .vd-stage .is-lit .vd-can {
+    filter: brightness(1.12) drop-shadow(0 0 calc(var(--u) * .5) #fff3a0);
+}
+
+/* Coincée : elle se balance dans le vide */
+.is-stuck .vd-drop .vd-can {
+    transform-origin: 50% 20%;
+    animation: vdSway .55s ease-in-out infinite alternate;
+}
+
+@keyframes vdSway {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+}
+
+.vd-can-pos.is-new .vd-can,
+.vd-can-pos.is-gone .vd-can {
+    opacity: 0;
+}
+
+.vd-can-pos.is-gone .vd-can {
+    transform: scale(.4);
+}
+
+.vd-front .vd-can {
+    filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .5) rgba(0, 0, 0, .45));
+}
+
+.vd-can-pos.is-crushed .vd-can {
+    transform: scale(1.12, .5) skewX(-6deg);
+    transform-origin: 50% 50%;
+}
+
+/* ---------- Façade : écran, clavier, monnayeur ---------- */
+
+.vd-panel {
+    position: absolute;
+    right: var(--frame);
+    top: var(--mh);
+    width: var(--panel-w);
+    height: var(--glass-h);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--panel-w) * .14);
+    padding: calc(var(--panel-w) * .09);
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #2a3446, #171d29);
+    box-shadow: 0 0 0 4px #08264f;
+}
+
+.no-panel .vd-panel {
+    display: none;
+}
+
+.vd-lcd {
+    flex: none;
+    width: 100%;
+    padding: calc(var(--panel-w) * .08) 2px;
+    border-radius: 6px;
+    background: #04150d;
+    box-shadow: inset 0 0 0 2px #0f3d29, inset 0 0 14px rgba(60, 255, 160, .18);
+    color: #5dffa9;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    text-shadow: 0 0 7px rgba(93, 255, 169, .75);
+    text-transform: uppercase;
+}
+
+.vd-lcd small,
+.vd-lcd strong {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.vd-lcd small {
+    font-size: calc(var(--panel-w) * .11);
+}
+
+.vd-lcd strong {
+    height: calc(var(--panel-w) * .32);
+    font-size: calc(var(--panel-w) * .27);
+    line-height: calc(var(--panel-w) * .32);
+}
+
+.vd-lcd strong.is-long {
+    font-size: calc(var(--panel-w) * .16);
+}
+
+.vd-keys {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(var(--panel-w) * .06);
+    width: 82%;
+}
+
+.vd-keys i {
+    aspect-ratio: 1.25;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #e9eef3, #a9b4bf);
+    box-shadow: 0 2px 0 #56616d;
+}
+
+/* Les touches clignotent pendant le tirage */
+.is-running .vd-keys i {
+    animation: vdKey .5s steps(2) infinite;
+}
+
+.is-running .vd-keys i:nth-child(3n + 1) { animation-delay: -.17s; }
+.is-running .vd-keys i:nth-child(4n) { animation-delay: -.34s; }
+
+@keyframes vdKey {
+    50% { background: #ffe066; }
+}
+
+.vd-coin {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--panel-w) * .42);
+    height: calc(var(--panel-w) * .42);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f8fafc, #8d99a5);
+}
+
+.vd-coin i {
+    width: 5px;
+    height: 58%;
+    border-radius: 3px;
+    background: #10151e;
+}
+
+.is-clickable:not(.is-stuck):not(.is-party) .vd-coin {
+    animation: vdCoin 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes vdCoin {
+    to { box-shadow: 0 0 16px 3px #ffe066; }
+}
+
+.vd-brand {
+    margin-top: auto;
+    color: rgba(150, 215, 255, .5);
+    font-size: calc(var(--panel-w) * .5);
+    line-height: 1;
+}
+
+/* ---------- Compartiment de récupération ---------- */
+
+.vd-tray {
+    position: absolute;
+    left: var(--frame);
+    top: calc(var(--mh) + var(--glass-h) + var(--gap));
+    width: var(--glass-w);
+    height: var(--tray-h);
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #05080f, #1a2436);
+    box-shadow: 0 0 0 4px #08264f, inset 0 12px 20px #000;
+}
+
+/* Volet fumé, qui se relève quand la canette sort */
+.vd-flap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 7px;
+    background: linear-gradient(180deg, rgba(190, 225, 255, .3), rgba(120, 170, 220, .1) 40%, rgba(120, 170, 220, .2));
+    box-shadow: inset 0 0 0 2px rgba(200, 230, 255, .22);
+    color: rgba(255, 255, 255, .6);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    transform-origin: 50% 0;
+    transition: transform .2s ease;
+}
+
+.is-open .vd-flap {
+    transform: perspective(500px) rotateX(-75deg);
+}
+
+/* ---------- Révélation ---------- */
+
+.vd-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 28;
+    background: radial-gradient(circle at 50% 42%, rgba(20, 40, 80, .45), rgba(6, 10, 24, .84) 65%);
+    opacity: 0;
+    transition: opacity .35s ease;
+    pointer-events: none;
+}
+
+.is-party .vd-veil {
+    opacity: 1;
+}
+
+.vd-plate {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--hero-bottom, 60%) + 18px);
+    z-index: 34;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(.9);
+    pointer-events: none;
+}
+
+.vd-plate.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: opacity .25s ease, transform .4s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+.vd-plate strong {
+    display: block;
+    overflow: hidden;
+    font: 400 clamp(34px, 7vmin, 72px) / 1.2 'Lobster', 'Inter', cursive;
+    text-overflow: ellipsis;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, .6);
+    white-space: nowrap;
+}
+
+.vd-plate span {
+    color: #a8e4ff;
+    font-size: clamp(14px, 2.2vmin, 20px);
+    font-weight: 600;
+}
+
+/* Mousse qui jaillit du haut de la canette */
+.vd-foam {
+    position: absolute;
+    left: var(--hero-x);
+    top: var(--hero-top);
+    z-index: 32;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.vd-foam i {
+    position: absolute;
+    left: calc(var(--size) / -2);
+    top: calc(var(--size) / -2);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, rgba(205, 238, 255, .75));
+    opacity: 0;
+    animation: vdFoam .9s cubic-bezier(.15, .7, .5, 1) both;
+}
+
+@keyframes vdFoam {
+    0% { opacity: 1; transform: scale(.4); }
+    60% { opacity: 1; transform: translate(var(--dx), var(--dy)); }
+    100% { opacity: 0; transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) * .55)); }
+}
+
+/* ---------- Textes ---------- */
+
+.vd-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 260;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(14, 20, 36, .78);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.vd-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.is-stuck .vd-hint {
+    background: #d6293e;
+    animation: vdNudge .5s ease-in-out infinite alternate;
+}
+
+@keyframes vdNudge {
+    from { transform: translate(calc(-50% - 5px), 0); }
+    to { transform: translate(calc(-50% + 5px), 0); }
+}
+
+.vd-message {
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(10, 18, 36, .86);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.9);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.vd-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition-delay: .3s;
+}
+
+.vd-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.vd-message span {
+    color: rgba(255, 255, 255, .75);
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .vd-hint {
+        width: max-content;
+        font-size: 13px;
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vending-picker *,
+    .vending-picker *::before,
+    .vending-picker *::after {
+        animation: none !important;
+    }
+}
