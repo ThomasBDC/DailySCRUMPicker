@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lobster&display=swap">
     <link rel="stylesheet" href="styles/main.css">
     <link rel="stylesheet" href="styles/wheel.css">
     <link rel="stylesheet" href="styles/modal.css">
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="styles/rubik.css">
     <link rel="stylesheet" href="styles/lineup.css">
     <link rel="stylesheet" href="styles/claw.css">
+    <link rel="stylesheet" href="styles/bowling.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -133,6 +134,11 @@
                         <input type="radio" name="picker-type" value="claw">
                         <span class="mode-icon">🧸</span>
                         <span class="mode-text"><strong>La pince infernale</strong><small>Une pince attrape une figurine au hasard et la dépose dans la zone des gagnants</small></span>
+                    </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="bowling">
+                        <span class="mode-icon">🎳</span>
+                        <span class="mode-text"><strong>Bowling humain</strong><small>La boule fonce dans l'équipe : la dernière quille debout est l'élue</small></span>
                     </label>
                 </div>
 
@@ -265,6 +271,40 @@
                         <label class="switch-row">
                             <span class="switch-text"><strong>Bruitages</strong><small>Pièce, moteur, griffes, chute et jingle de victoire</small></span>
                             <input type="checkbox" class="switch" id="claw-sound-input">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Réglages propres au mode Bowling humain -->
+                <div id="bowling-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du bowling humain</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="bowling-duration" class="field-label">Durée de l'animation</label>
+                            <output class="setting-value" id="bowling-duration-value" for="bowling-duration"></output>
+                        </div>
+                        <input type="range" id="bowling-duration" class="range-field" min="3" max="20" step="1">
+                    </div>
+                    <p class="setting-hint">Temps entre le lancer de la boule et la révélation de la dernière quille debout. Plus c'est long, plus la boule zigzague et plus les dernières quilles vacillent avant de tomber.</p>
+
+                    <span class="field-label">Image sur la boule</span>
+                    <div class="pack-image-row">
+                        <img id="bowling-ball-thumb" class="pack-image-thumb bowling-ball-thumb" alt="" title="Choisir une image">
+                        <input type="file" id="bowling-ball-input" accept="image/*" hidden>
+                        <button type="button" id="bowling-ball-choose" class="btn btn-secondary btn-sm">Choisir une image</button>
+                        <button type="button" id="bowling-ball-remove" class="btn btn-ghost btn-sm">Retirer</button>
+                    </div>
+                    <p class="setting-hint">Les têtes sont détourées automatiquement à partir des photos (environ 16 Mo téléchargés à la première utilisation du mode ; les photos restent dans ce navigateur).</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant le lancer et quand il ne reste qu'une quille (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="bowling">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Boule qui roule, quilles qui tombent, machine et jingle de victoire</small></span>
+                            <input type="checkbox" class="switch" id="bowling-sound-input">
                         </label>
                     </div>
                 </div>

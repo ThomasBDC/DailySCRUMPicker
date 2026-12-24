@@ -14,10 +14,11 @@ import { GAME_DURATION_KEY, TAPTAUP_SOUND_KEY, parseGameDuration } from './tapta
 import { SOLVE_DURATION_KEY, RUBIK_SOUND_KEY, parseSolveDuration } from './rubikSettings.js';
 import { LINEUP_SOUND_KEY, ROW_SIZE_KEY, parseRowSize } from './lineupSettings.js';
 import { CLAW_DURATION_KEY, CLAW_TRICKS_KEY, CLAW_SOUND_KEY, parseClawDuration } from './clawSettings.js';
+import { BOWLING_DURATION_KEY, BOWLING_BALL_IMAGE_KEY, BOWLING_SOUND_KEY, parseBowlingDuration } from './bowlingSettings.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -147,6 +148,36 @@ export const SETTINGS = [
         parse: value => {
             if (value === null) return null;
             if (typeof value !== 'boolean') throw new Error('Réglage des bruitages de la pince infernale invalide');
+            return value ? null : false;
+        }
+    },
+    {
+        // Durée du bowling humain, du lancer à la révélation de la dernière quille debout, en secondes
+        name: 'bowlingDuration',
+        storageKey: BOWLING_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parseBowlingDuration
+    },
+    {
+        // Image collée sur la boule de bowling (boule marbrée sans image)
+        name: 'bowlingBallImage',
+        storageKey: BOWLING_BALL_IMAGE_KEY,
+        parse: value => {
+            if (value === null) return null;
+            if (!isImageUrl(value)) throw new Error('Image de la boule de bowling invalide');
+            return value;
+        }
+    },
+    {
+        // Bruitages du bowling humain, activés par défaut : seul « off » est stocké
+        name: 'bowlingSound',
+        storageKey: BOWLING_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du bowling humain invalide');
             return value ? null : false;
         }
     },

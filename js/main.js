@@ -8,6 +8,7 @@ import { PackOpeningPicker } from './pack.js';
 import { RubikPicker } from './rubik.js';
 import { LineupPicker } from './lineup.js';
 import { ClawPicker } from './claw.js';
+import { BowlingPicker } from './bowling.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -34,6 +35,7 @@ class Game {
         this.rubik = null;
         this.lineup = null;
         this.claw = null;
+        this.bowling = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -120,6 +122,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'bowling') {
+            this.bowling = new BowlingPicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -147,6 +154,8 @@ class Game {
                 this.lineup.setParticipants(event.detail);
             } else if (this.currentPicker === 'claw' && this.claw) {
                 this.claw.setParticipants(event.detail);
+            } else if (this.currentPicker === 'bowling' && this.bowling) {
+                this.bowling.setParticipants(event.detail);
             }
         });
         
@@ -198,7 +207,23 @@ class Game {
         if (this.claw && type !== 'claw') {
             this.claw.hide();
         }
-        if (type === 'claw') {
+        if (this.bowling && type !== 'bowling') {
+            this.bowling.hide();
+        }
+        if (type === 'bowling') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.bowling) {
+                this.bowling = new BowlingPicker(document.body, this.audioManager);
+            } else {
+                this.bowling.show();
+            }
+            this.bowling.setParticipants(this.participantManager.participants);
+        } else if (type === 'claw') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -349,6 +374,10 @@ class Game {
         if (clawSettings) {
             clawSettings.hidden = this.currentPicker !== 'claw';
         }
+        const bowlingSettings = panelElement('bowling-settings');
+        if (bowlingSettings) {
+            bowlingSettings.hidden = this.currentPicker !== 'bowling';
+        }
     }
 
     createPersons(participants) {
@@ -398,6 +427,14 @@ class Game {
                 this.claw = new ClawPicker(document.body, this.audioManager);
             }
             this.claw.setParticipants(participants);
+            return;
+        }
+
+        if (this.currentPicker === 'bowling') {
+            if (!this.bowling) {
+                this.bowling = new BowlingPicker(document.body, this.audioManager);
+            }
+            this.bowling.setParticipants(participants);
             return;
         }
 
@@ -458,6 +495,10 @@ class Game {
         } else if (this.currentPicker === 'claw') {
             if (this.claw) {
                 this.claw.reset();
+            }
+        } else if (this.currentPicker === 'bowling') {
+            if (this.bowling) {
+                this.bowling.reset();
             }
         } else {
             // Mode 3D
@@ -526,6 +567,13 @@ class Game {
         if (this.currentPicker === 'claw') {
             if (this.claw) {
                 this.claw.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'bowling') {
+            if (this.bowling) {
+                this.bowling.setParticipants(participants);
             }
             return;
         }

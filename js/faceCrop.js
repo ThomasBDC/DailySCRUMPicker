@@ -9,8 +9,8 @@
 // la photo d'origine est alors affichée, centrée.
 
 const VISION_VERSION = '1.3.0';
-const VISION_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/vision_bundle.mjs`;
-const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/wasm`;
+export const VISION_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/vision_bundle.mjs`;
+export const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}/wasm`;
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
 const OUT_WIDTH = 200;
@@ -52,9 +52,9 @@ export function cropFace(url) {
     return crops.get(url);
 }
 
-async function detectAndCrop(url) {
-    const img = await loadImage(url);
-    if (!img) return null;
+// Repère le visage principal d'une image : centre et côté de sa boîte (px), inclinaison
+// (radians, sens horaire). null si aucun visage n'est trouvé.
+export async function locateFace(img) {
     const detector = await loadFaceDetector();
     if (!detector) return null;
 
@@ -68,11 +68,18 @@ async function detectAndCrop(url) {
     const box = face.boundingBox;
     const cx = box.originX + box.width / 2;
     const cy = box.originY + box.height / 2;
-    const angle = eyeAngle(face.keypoints, img);
+    // La boîte n'est pas tournée avec le visage : on prend son plus grand côté
+    return { box, cx, cy, size: Math.max(box.width, box.height), angle: eyeAngle(face.keypoints, img) };
+}
+
+async function detectAndCrop(url) {
+    const img = await loadImage(url);
+    if (!img) return null;
+    const face = await locateFace(img);
+    if (!face) return null;
+    const { box, cx, cy, size, angle } = face;
 
     // Centre de la tête : un peu au-dessus du visage, dans l'axe du visage (s'il est penché)
-    // La boîte n'est pas tournée avec le visage : on prend son plus grand côté
-    const size = Math.max(box.width, box.height);
     const raise = size * HEAD_RAISE;
     const headX = cx + Math.sin(angle) * raise;
     const headY = cy - Math.cos(angle) * raise;
@@ -112,7 +119,7 @@ function eyeAngle(keypoints, img) {
 }
 
 // Couleur moyenne des joues et du nez, sous les yeux
-function sampleSkin(img, box) {
+export function sampleSkin(img, box) {
     try {
         const canvas = document.createElement('canvas');
         canvas.width = 6;
@@ -138,7 +145,7 @@ function sampleSkin(img, box) {
     }
 }
 
-function loadImage(url) {
+export function loadImage(url) {
     return new Promise((resolve) => {
         const img = new Image();
         if (!url.startsWith('data:')) img.crossOrigin = 'anonymous';
