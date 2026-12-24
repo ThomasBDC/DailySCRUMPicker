@@ -18,9 +18,10 @@ import { COATS, STANDS_RATIO, fallenSvg, horseParts, horseSvg, poseHorse, stands
 import { HorseDust } from './horseDust.js';
 import { headImage } from './headImage.js';
 import { HorseSounds } from './horseSounds.js';
-import { setupPhrasesEditor } from './horsePhrasesEditor.js';
+import { MOODS, PHRASES } from './horsePhrases.js';
+import { setupPhrasesEditor } from './phrasesEditor.js';
 import {
-    loadHorseDuration, saveHorseDuration, loadHorseTalk, saveHorseTalk, loadHorsePhrases,
+    loadHorseDuration, saveHorseDuration, loadHorseTalk, saveHorseTalk, loadHorsePhrases, saveHorsePhrases,
     HORSE_DURATION_MIN, HORSE_DURATION_MAX, HORSE_DURATION_STEP
 } from './horseSettings.js';
 
@@ -326,7 +327,7 @@ export class HorsePicker {
                 if (!this.talk) this.clearBubbles();
             });
         }
-        setupPhrasesEditor(this.phrases);
+        setupPhrasesEditor({ prefix: 'horse', moods: MOODS, defaults: PHRASES, phrases: this.phrases, save: saveHorsePhrases });
 
         const soundInput = panelElement('horse-sound-input');
         if (soundInput) {

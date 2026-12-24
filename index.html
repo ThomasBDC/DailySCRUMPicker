@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="styles/vending.css">
     <link rel="stylesheet" href="styles/rocket.css">
     <link rel="stylesheet" href="styles/horse.css">
+    <link rel="stylesheet" href="styles/cat.css">
     <link rel="stylesheet" href="styles/music.css">
 </head>
 <body>
@@ -157,6 +158,11 @@
                         <input type="radio" name="picker-type" value="horse">
                         <span class="mode-icon">🐎</span>
                         <span class="mode-text"><strong>La course à élimination</strong><small>Le premier cheval arrivé désigne l'élu, les autres repartent… en râlant</small></span>
+                    </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="cat">
+                        <span class="mode-icon">🐈</span>
+                        <span class="mode-text"><strong>Le chat sur la table</strong><small>Le chat pousse une tasse dans le vide en vous fixant… sauf s'il change d'avis ou s'endort</small></span>
                     </label>
                 </div>
                 <!-- Description du mode choisi, reprise de sa carte -->
@@ -420,13 +426,66 @@
 
                     <label for="horse-phrases-mood" class="field-label">Phrases des chevaux</label>
                     <select id="horse-phrases-mood" class="text-field select-field"></select>
-                    <div id="horse-phrases-list" class="hr-phrases-list"></div>
-                    <div class="hr-phrase-row">
+                    <div id="horse-phrases-list" class="phrases-list"></div>
+                    <div class="phrase-row">
                         <input type="text" id="horse-phrase-new" class="text-field" placeholder="Nouvelle phrase…" aria-label="Nouvelle phrase">
                         <button type="button" id="horse-phrase-add" class="btn btn-secondary btn-sm">Ajouter</button>
                     </div>
                     <p class="setting-hint">Écrivez {nom} pour que le cheval cite le nom de son cavalier. Une liste vide : les chevaux se taisent à ce moment-là.</p>
                     <button type="button" id="horse-phrases-reset" class="btn btn-ghost btn-sm" hidden>Rétablir les phrases d'origine</button>
+                </div>
+
+                <!-- Réglages propres au mode Le chat sur la table -->
+                <div id="cat-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du chat sur la table</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="cat-duration" class="field-label">Durée du tirage</label>
+                            <output class="setting-value" id="cat-duration-value" for="cat-duration"></output>
+                        </div>
+                        <input type="range" id="cat-duration" class="range-field" min="1" max="30" step="1">
+                    </div>
+                    <p class="setting-hint">Du clic jusqu'à la chute de la tasse, sans compter les siestes. Les photos sont recadrées automatiquement sur le visage.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Caprices du chat</strong><small>Il fait parfois semblant de pousser une tasse, ou s'endort : cliquez pour le réveiller</small></span>
+                            <input type="checkbox" class="switch" id="cat-tricks-input">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant la promenade du chat et quand la tasse se brise (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="cat">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Miaulements, ronrons et porcelaine en mille morceaux</small></span>
+                            <input type="checkbox" class="switch" id="cat-sound-input">
+                        </label>
+                    </div>
+
+                    <div class="setting-grid">
+                        <label class="setting-select setting-select-wide">
+                            <span class="field-label">Météo derrière la fenêtre</span>
+                            <select id="cat-weather" class="text-field select-field"></select>
+                        </label>
+                    </div>
+
+                    <span class="field-label">Photos encadrées au mur</span>
+                    <div id="cat-frames-list" class="cat-frames-list"></div>
+                    <input type="file" id="cat-frames-input" accept="image/*" multiple hidden>
+                    <button type="button" id="cat-frames-add" class="btn btn-secondary btn-sm">Ajouter une photo</button>
+                    <p id="cat-frames-warning" class="setting-warning" role="alert" hidden></p>
+                    <p class="setting-hint">Trois cadres au maximum. Chaque cadre prend les proportions de sa photo.</p>
+
+                    <label for="cat-phrases-mood" class="field-label">Phrases</label>
+                    <select id="cat-phrases-mood" class="text-field select-field"></select>
+                    <div id="cat-phrases-list" class="phrases-list"></div>
+                    <div class="phrase-row">
+                        <input type="text" id="cat-phrase-new" class="text-field" placeholder="Nouvelle phrase…" aria-label="Nouvelle phrase">
+                        <button type="button" id="cat-phrase-add" class="btn btn-secondary btn-sm">Ajouter</button>
+                    </div>
+                    <p class="setting-hint">Écrivez {nom} pour citer le nom écrit sur la tasse. Une liste vide : rien n'est dit à ce moment-là.</p>
+                    <button type="button" id="cat-phrases-reset" class="btn btn-ghost btn-sm" hidden>Rétablir les phrases d'origine</button>
                 </div>
 
                 <!-- Réglages propres au mode Pack opening -->
