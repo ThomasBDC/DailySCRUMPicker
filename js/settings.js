@@ -22,11 +22,15 @@ import {
     CAT_DURATION_KEY, CAT_FRAMES_KEY, CAT_FRAMES_MAX, CAT_PHRASES_KEY, CAT_SOUND_KEY, CAT_TRICKS_KEY, CAT_WEATHER_KEY,
     parseCatDuration, parseCatPhrases, parseCatWeather
 } from './catSettings.js';
+import {
+    PLANE_DURATION_KEY, PLANE_PILOT_NAME_KEY, PLANE_PILOT_PHOTO_KEY, PLANE_SOUND_KEY, parsePilotName, parsePlaneDuration
+} from './planeSettings.js';
+import { cleanCountry } from './planeCountries.js';
 import { CAT_TRICKS_MAX_KEY, CLAW_TRICKS_MAX_KEY, VENDING_JAMS_MAX_KEY, parseMishapsMax } from './mishaps.js';
 import { cleanAttacks } from './participants.js';
 import { panelWindow } from './configWindow.js';
 
-export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat'];
+export const PICKER_TYPES = ['3d', 'wheel', 'taptaup', 'pack', 'rubik', 'lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat', 'plane'];
 
 const APP_ID = 'DailySCRUMPicker';
 const EXPORT_VERSION = 2;
@@ -382,6 +386,43 @@ export const SETTINGS = [
         }
     },
     {
+        // Durée du tirage du tour du monde, du clic à l'atterrissage de l'élu, en secondes.
+        // Les pays choisis à l'avance sont dans `participants` (country).
+        name: 'planeDuration',
+        storageKey: PLANE_DURATION_KEY,
+        read: raw => Number(raw),
+        write: value => String(value),
+        parse: parsePlaneDuration
+    },
+    {
+        // Nom du pilote de l'avion du tour du monde (« Clém » sans réglage)
+        name: 'planePilotName',
+        storageKey: PLANE_PILOT_NAME_KEY,
+        parse: parsePilotName
+    },
+    {
+        // Photo du pilote de l'avion du tour du monde (ses initiales sans photo)
+        name: 'planePilotPhoto',
+        storageKey: PLANE_PILOT_PHOTO_KEY,
+        parse: value => {
+            if (value === null) return null;
+            if (!isImageUrl(value)) throw new Error('Photo du pilote du tour du monde invalide');
+            return value;
+        }
+    },
+    {
+        // Bruitages du tour du monde, activés par défaut : seul « off » est stocké
+        name: 'planeSound',
+        storageKey: PLANE_SOUND_KEY,
+        read: raw => raw !== 'off',
+        write: value => (value ? 'on' : 'off'),
+        parse: value => {
+            if (value === null) return null;
+            if (typeof value !== 'boolean') throw new Error('Réglage des bruitages du tour du monde invalide');
+            return value ? null : false;
+        }
+    },
+    {
         name: 'packLabel',
         storageKey: 'dsp_pack_label',
         parse: value => {
@@ -491,7 +532,9 @@ function parseParticipants(items) {
             const faceUrl = isImageUrl(item.faceUrl) ? item.faceUrl : null;
             // Attaques de la carte du pack opening (absentes des fichiers plus anciens)
             const attacks = cleanAttacks(item.attacks);
-            return { name, faceUrl, display: item.display !== false, ...(attacks && { attacks }) };
+            // Pays où il atterrit dans le tour du monde (absent : au hasard)
+            const country = cleanCountry(item.country);
+            return { name, faceUrl, display: item.display !== false, ...(attacks && { attacks }), ...(country && { country }) };
         })
         .filter(Boolean);
 

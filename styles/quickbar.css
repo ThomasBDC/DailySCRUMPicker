@@ -278,7 +278,7 @@
 /* ---------- Place laissée par les modes ---------- */
 
 /* L'indication en bas de l'écran monte au-dessus de la barre */
-.is-tunable :is(.ct-hint, .cw-hint, .bw-hint, .vd-hint, .rk-hint, .hr-hint, .lu-hint, .tt-hint) {
+.is-tunable :is(.ct-hint, .cw-hint, .bw-hint, .vd-hint, .rk-hint, .hr-hint, .lu-hint, .tt-hint, .pl-hint) {
     bottom: 74px;
 }
 

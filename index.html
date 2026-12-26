@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="styles/rocket.css">
     <link rel="stylesheet" href="styles/horse.css">
     <link rel="stylesheet" href="styles/cat.css">
+    <link rel="stylesheet" href="styles/plane.css">
     <link rel="stylesheet" href="styles/music.css">
     <link rel="stylesheet" href="styles/quickbar.css">
 </head>
@@ -162,6 +163,11 @@
                         <input type="radio" name="picker-type" value="cat">
                         <span class="mode-icon">🐈</span>
                         <span class="mode-text"><strong>Le chat sur la table</strong><small>Le chat pousse une tasse dans le vide en vous fixant… sauf s'il change d'avis ou s'endort</small></span>
+                    </label>
+                    <label class="mode-card">
+                        <input type="radio" name="picker-type" value="plane">
+                        <span class="mode-icon">✈️</span>
+                        <span class="mode-text"><strong>Le tour du monde</strong><small>L'avion survole la Terre et éjecte l'élu, qui atterrit en parachute dans un pays</small></span>
                     </label>
                 </div>
                 <!-- Description du mode choisi, reprise de sa carte -->
@@ -509,6 +515,47 @@
                     </div>
                     <p class="setting-hint">Écrivez {nom} pour citer le nom écrit sur la tasse. Une liste vide : rien n'est dit à ce moment-là.</p>
                     <button type="button" id="cat-phrases-reset" class="btn btn-ghost btn-sm" hidden>Rétablir les phrases d'origine</button>
+                </div>
+
+                <!-- Réglages propres au mode Le tour du monde -->
+                <div id="plane-settings" class="wheel-settings" hidden>
+                    <h3 class="section-title">Réglages du tour du monde</h3>
+
+                    <div class="setting-range">
+                        <div class="setting-range-head">
+                            <label for="plane-duration" class="field-label">Durée du tirage</label>
+                            <output class="setting-value" id="plane-duration-value" for="plane-duration"></output>
+                        </div>
+                        <input type="range" id="plane-duration" class="range-field" min="1" max="20" step="1">
+                    </div>
+                    <p class="setting-hint">Du clic jusqu'à l'atterrissage de l'élu, survol et chute compris.</p>
+
+                    <label for="plane-pilot-name" class="field-label">Pilote de l'avion</label>
+                    <input type="text" id="plane-pilot-name" class="text-field" maxlength="24" placeholder="Clém">
+                    <div class="pack-image-row">
+                        <img id="plane-pilot-thumb" class="pack-image-thumb plane-pilot-thumb" alt="" title="Changer la photo du pilote" hidden>
+                        <input type="file" id="plane-pilot-input" accept="image/*" hidden>
+                        <button type="button" id="plane-pilot-choose" class="btn btn-secondary btn-sm">Choisir sa photo</button>
+                        <button type="button" id="plane-pilot-remove" class="btn btn-ghost btn-sm" hidden>Retirer</button>
+                    </div>
+                    <p id="plane-pilot-warning" class="setting-warning" role="alert" hidden></p>
+                    <p class="setting-hint">Les têtes du pilote et des passagers sont détourées automatiquement à partir des photos (environ 16 Mo téléchargés à la première utilisation ; les photos restent dans ce navigateur).</p>
+
+                    <span class="field-label">Destinations</span>
+                    <ul id="plane-destinations" class="plane-destinations"></ul>
+                    <p id="plane-destinations-empty" class="empty-state" hidden>Ajoutez des participants pour choisir leur destination.</p>
+                    <p class="setting-hint">Une personne qui a un pays y atterrit à chaque tour ; ce pays n'est alors pas tiré pour les autres tant qu'elle est à bord. L'ordre de passage, lui, reste au hasard.</p>
+
+                    <div class="switch-list">
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Musiques</strong><small>Pendant le vol et quand l'élu atterrit (onglet Musiques)</small></span>
+                            <input type="checkbox" class="switch" data-music-mode="plane">
+                        </label>
+                        <label class="switch-row">
+                            <span class="switch-text"><strong>Bruitages</strong><small>Annonce de bord, siège éjectable, chute et parachute</small></span>
+                            <input type="checkbox" class="switch" id="plane-sound-input">
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Réglages propres au mode Pack opening -->

@@ -13,6 +13,8 @@ import { VendingPicker } from './vending.js';
 import { RocketPicker } from './rocket.js';
 import { HorsePicker } from './horse.js';
 import { CatPicker } from './cat.js';
+import { PlanePicker } from './plane.js';
+import { PlaneDestinations } from './planeDestinations.js';
 import { AudioManager } from './audio.js';
 import { MusicPanel } from './musicPanel.js';
 import { setupSettingsTransfer, PICKER_TYPES } from './settings.js';
@@ -25,7 +27,7 @@ import { QuickBar } from './quickBar.js';
 // États des modes où aucun tirage n'est en cours : les réglages rapides sont accessibles
 const RESTING_STATES = ['empty', 'loading', 'filling', 'entering', 'racking', 'mixing', 'idle', 'done'];
 // Modes où le tirage suivant part dès qu'on renvoie l'élu : on règle pendant qu'il est à l'écran
-const CHAINED_MODES = ['lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat'];
+const CHAINED_MODES = ['lineup', 'claw', 'bowling', 'vending', 'rocket', 'horse', 'cat', 'plane'];
 
 class Game {
     constructor() {
@@ -51,6 +53,7 @@ class Game {
         this.rocket = null;
         this.horse = null;
         this.cat = null;
+        this.plane = null;
         this.persons = [];
         this.running = false;
         this.spotlightPhase = false;
@@ -69,6 +72,9 @@ class Game {
 
         // Modale de configuration des cartes du pack opening
         this.cardsModal = new CardsModal(this.participantManager);
+
+        // Pays de chaque participant pour le tour du monde
+        this.planeDestinations = new PlaneDestinations(this.participantManager);
 
         // Onglet Musiques du panneau de configuration
         this.musicPanel = new MusicPanel(this.audioManager);
@@ -169,6 +175,11 @@ class Game {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
+        } else if (this.currentPicker === 'plane') {
+            this.plane = new PlanePicker(document.body, this.audioManager);
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
         } else if (this.currentPicker === '3d') {
             if (!this.scene) {
                 this.scene = new Scene(this.ovniDecor);
@@ -207,6 +218,8 @@ class Game {
                 this.horse.setParticipants(event.detail);
             } else if (this.currentPicker === 'cat' && this.cat) {
                 this.cat.setParticipants(event.detail);
+            } else if (this.currentPicker === 'plane' && this.plane) {
+                this.plane.setParticipants(event.detail);
             }
         });
         
@@ -273,7 +286,23 @@ class Game {
         if (this.cat && type !== 'cat') {
             this.cat.hide();
         }
-        if (type === 'cat') {
+        if (this.plane && type !== 'plane') {
+            this.plane.hide();
+        }
+        if (type === 'plane') {
+            if (this.scene) {
+                this.scene.renderer.domElement.style.display = 'none';
+            }
+            if (this.wheel) {
+                this.wheel.canvas.style.display = 'none';
+            }
+            if (!this.plane) {
+                this.plane = new PlanePicker(document.body, this.audioManager);
+            } else {
+                this.plane.show();
+            }
+            this.plane.setParticipants(this.participantManager.participants);
+        } else if (type === 'cat') {
             if (this.scene) {
                 this.scene.renderer.domElement.style.display = 'none';
             }
@@ -515,6 +544,10 @@ class Game {
         if (catSettings) {
             catSettings.hidden = this.currentPicker !== 'cat';
         }
+        const planeSettings = panelElement('plane-settings');
+        if (planeSettings) {
+            planeSettings.hidden = this.currentPicker !== 'plane';
+        }
     }
 
     createPersons(participants) {
@@ -607,6 +640,14 @@ class Game {
             return;
         }
 
+        if (this.currentPicker === 'plane') {
+            if (!this.plane) {
+                this.plane = new PlanePicker(document.body, this.audioManager);
+            }
+            this.plane.setParticipants(participants);
+            return;
+        }
+
         // Mode 3D
         if (!this.scene) {
             this.scene = new Scene(this.ovniDecor);
@@ -684,6 +725,10 @@ class Game {
         } else if (this.currentPicker === 'cat') {
             if (this.cat) {
                 this.cat.reset();
+            }
+        } else if (this.currentPicker === 'plane') {
+            if (this.plane) {
+                this.plane.reset();
             }
         } else {
             // Mode 3D
@@ -787,6 +832,13 @@ class Game {
         if (this.currentPicker === 'cat') {
             if (this.cat) {
                 this.cat.setParticipants(participants);
+            }
+            return;
+        }
+
+        if (this.currentPicker === 'plane') {
+            if (this.plane) {
+                this.plane.setParticipants(participants);
             }
             return;
         }

@@ -257,7 +257,7 @@ function drawBody(canvas, { shirt, trim, pants, skin, name }) {
 }
 
 // Tête prête à coller : contour blanc d'autocollant autour de la forme
-function stickerCanvas(shape) {
+export function stickerCanvas(shape) {
     const outline = Math.max(3, Math.round(shape.height * 0.022));
     const pad = outline + 3;
     const [canvas, ctx] = canvas2d(shape.width + 2 * pad, shape.height + 2 * pad);
@@ -275,7 +275,7 @@ function stickerCanvas(shape) {
 }
 
 // Ovale 5:6 rempli avec une image (centrée) ou avec les initiales
-function ovalCanvas(image, name, color) {
+export function ovalCanvas(image, name, color) {
     const [canvas, ctx] = canvas2d(300, 360);
     ctx.beginPath();
     ctx.ellipse(150, 180, 149, 179, 0, 0, Math.PI * 2);

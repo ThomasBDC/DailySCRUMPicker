@@ -1,0 +1,311 @@
+/* ===== Sélecteur "Le tour du monde" ===== */
+
+/* La planète et l'avion sont en 3D (planeScene.js) ; ici, les textes posés par-dessus */
+.plane-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: #050818;
+    color: #fff;
+    font-family: var(--font, 'Inter', sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.plane-picker.is-clickable {
+    cursor: pointer;
+}
+
+.pl-canvas {
+    display: block;
+}
+
+/* ---------- Panneau d'embarquement ---------- */
+
+.pl-board {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100% - 32px);
+    padding: 11px 20px;
+    border-radius: 10px;
+    background: rgba(12, 16, 28, .88);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 10px 26px rgba(0, 0, 0, .35);
+    color: #ffd21f;
+    font-size: clamp(14px, 2.2vmin, 19px);
+    font-weight: 700;
+    opacity: 0;
+    transform: translate(-50%, -14px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.pl-board.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.pl-board i {
+    font-style: normal;
+}
+
+.pl-board span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Pilote et voyageur ---------- */
+
+/* Point d'ancrage (0 × 0) : au-dessus de la casquette */
+.pl-pilot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pl-pilot.visible {
+    opacity: 1;
+}
+
+.pl-pilot-name {
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: #1f3a68;
+    box-shadow: 0 0 0 2px #ffc83d;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.pl-bubble {
+    position: absolute;
+    width: max-content;
+    padding: 9px 15px;
+    border-radius: 16px 16px 16px 3px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+    color: #1c2636;
+    font-size: clamp(14px, 2.1vmin, 18px);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pl-pilot .pl-bubble {
+    bottom: 6px;
+    left: 62px;
+    max-width: min(280px, 34vw);
+    transform: scale(.6);
+    transform-origin: 0 100%;
+    transition: opacity .15s ease, transform .25s cubic-bezier(.2, 1.5, .4, 1);
+}
+
+.pl-pilot .pl-bubble.visible {
+    opacity: 1;
+    transform: none;
+}
+
+.pl-scream {
+    left: 0;
+    top: 0;
+    max-width: 60vw;
+    margin-top: -46px;
+}
+
+.pl-scream.visible {
+    opacity: 1;
+    transition: opacity .2s ease .25s;
+}
+
+/* ---------- Révélation ---------- */
+
+.pl-plate {
+    position: absolute;
+    left: 50%;
+    bottom: 66px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 30px 15px;
+    border-radius: 20px;
+    background: rgba(12, 18, 34, .82);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 26px) scale(.9);
+    pointer-events: none;
+}
+
+.pl-plate.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: opacity .2s ease, transform .45s cubic-bezier(.2, 1.5, .4, 1);
+}
+
+.pl-plate strong {
+    display: block;
+    overflow: hidden;
+    font-size: clamp(30px, 6vmin, 58px);
+    font-weight: 900;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pl-destination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    color: #ffd98a;
+    font-size: clamp(16px, 2.9vmin, 26px);
+    font-weight: 700;
+}
+
+.pl-flag canvas {
+    display: block;
+    height: 1.15em;
+    border-radius: 3px;
+}
+
+/* ---------- Textes ---------- */
+
+.pl-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    max-width: calc(100% - 32px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(12, 16, 28, .82);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 10px);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.pl-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.pl-message {
+    position: absolute;
+    left: 50%;
+    top: 62%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 20px 28px;
+    border-radius: 18px;
+    background: rgba(12, 16, 28, .88);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15), 0 18px 40px rgba(0, 0, 0, .35);
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.9);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+}
+
+.pl-message.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.pl-message strong {
+    font-size: clamp(20px, 4vw, 30px);
+    font-weight: 800;
+}
+
+.pl-message span {
+    color: rgba(255, 255, 255, .78);
+    font-size: 15px;
+}
+
+/* ---------- Réglages, dans le panneau de configuration ---------- */
+
+.plane-pilot-thumb {
+    border-radius: 50%;
+}
+
+.plane-destinations {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 340px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.plane-destination {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.plane-destination-face {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: hsl(var(--avatar-hue, 250) 55% 45%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.plane-destination-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wheel-settings .plane-destination .select-field {
+    flex: none;
+    width: 180px;
+}
+
+@media (max-width: 640px) {
+    /* Sous les boutons du haut */
+    .pl-board {
+        top: 70px;
+    }
+
+    .pl-hint {
+        width: max-content;
+        font-size: 13px;
+    }
+
+    .pl-plate {
+        padding: 10px 18px 12px;
+    }
+}

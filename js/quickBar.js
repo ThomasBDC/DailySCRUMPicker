@@ -71,6 +71,11 @@ const CHIPS = {
         { kind: 'switch', field: '#cat-tricks-input', icon: '😼', name: 'Caprices', mishap: true, help: "Il fait parfois semblant de pousser une tasse, ou s'endort en plein tirage." },
         MUSIC('cat'),
         SOUND('#cat-sound-input')
+    ],
+    plane: [
+        DURATION('plane-duration', "Du clic à l'atterrissage de l'élu devant le monument du pays."),
+        MUSIC('plane'),
+        SOUND('#plane-sound-input')
     ]
 };
 

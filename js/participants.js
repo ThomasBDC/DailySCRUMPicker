@@ -1,14 +1,17 @@
 import { resizeImage } from './image.js';
+import { cleanCountry } from './planeCountries.js';
 import { ConfigWindow, panelElement, panelWindow } from './configWindow.js';
 
 export class Participant {
-    constructor(name, faceUrl = null, display = true, id = null, attacks = undefined) {
+    constructor(name, faceUrl = null, display = true, id = null, attacks = undefined, country = undefined) {
         this.id = id;
         this.name = name;
         this.faceUrl = faceUrl;
         this.display = display;
         // Attaques de sa carte (pack opening) : undefined tant qu'elles n'ont pas été configurées
         this.attacks = attacks;
+        // Pays où il atterrit (tour du monde) : undefined pour une destination au hasard
+        this.country = country;
         this.mesh = null;
     }
 }
@@ -253,13 +256,14 @@ export class ParticipantManager {
         });
     }
 
-    addParticipantRow(name, faceUrl = null, display = true, id = null, attacks = undefined) {
+    addParticipantRow(name, faceUrl = null, display = true, id = null, attacks = undefined, country = undefined) {
         const row = document.createElement('li');
         row.className = 'participant-row';
         row.classList.toggle('is-absent', !display);
         row.dataset.id = id || `p${this.nextId++}`;
         row.dataset.faceUrl = faceUrl || '';
         if (attacks) row.dataset.attacks = JSON.stringify(attacks);
+        if (country) row.dataset.country = country;
 
         const avatar = document.createElement('button');
         avatar.type = 'button';
@@ -341,7 +345,7 @@ export class ParticipantManager {
         this.scheduleUpdate();
 
         this.showToast(`${data.name} supprimé`, () => {
-            const restored = this.addParticipantRow(data.name, data.faceUrl, data.display, data.id, data.attacks);
+            const restored = this.addParticipantRow(data.name, data.faceUrl, data.display, data.id, data.attacks, data.country);
             if (nextRow?.parentElement === this.listElement) {
                 this.listElement.insertBefore(restored, nextRow);
             }
@@ -371,6 +375,23 @@ export class ParticipantManager {
         const row = this.listElement.querySelector(`.participant-row[data-id="${CSS.escape(id)}"]`);
         if (!row) return;
         row.dataset.attacks = JSON.stringify(cleanAttacks(attacks) || []);
+        this.scheduleUpdate();
+    }
+
+    // --------- Destinations du tour du monde ---------
+
+    // Tous les participants (présents ou non), avec leur pays
+    getDestinations() {
+        return this.getCardSettings();
+    }
+
+    // Code du pays, ou une chaîne vide pour une destination au hasard
+    setCountry(id, country) {
+        const row = this.listElement.querySelector(`.participant-row[data-id="${CSS.escape(id)}"]`);
+        if (!row) return;
+        const valid = cleanCountry(country);
+        if (valid) row.dataset.country = valid;
+        else delete row.dataset.country;
         this.scheduleUpdate();
     }
 
@@ -461,6 +482,7 @@ export class ParticipantManager {
         this.listElement.querySelectorAll('.participant-row').forEach(row => this.updateStatus(row));
         panelElement('participants-empty').hidden = all.length > 0;
         this.setupFormElement.querySelector('.list-toolbar').hidden = all.length === 0;
+        window.dispatchEvent(new CustomEvent('participantsEdited'));
     }
 
     showToast(text, action) {
@@ -522,7 +544,7 @@ export class ParticipantManager {
     }
 
     getParticipantsFromForm() {
-        return Promise.resolve(this.#readRows().map(p => new Participant(p.name, p.faceUrl, p.display, p.id, p.attacks)));
+        return Promise.resolve(this.#readRows().map(p => new Participant(p.name, p.faceUrl, p.display, p.id, p.attacks, p.country)));
     }
 
     // Méthode pour mettre à jour les participants en temps réel
@@ -578,7 +600,7 @@ export class ParticipantManager {
 
     // --------- Préférences (localStorage + fallback cookies noms) ---------
     savePreferences() {
-        const participants = this.#readRows().map(({ name, faceUrl, display, attacks }) => ({ name, faceUrl, display, attacks }));
+        const participants = this.#readRows().map(({ name, faceUrl, display, attacks, country }) => ({ name, faceUrl, display, attacks, country }));
         try {
             localStorage.setItem(this.storageKey, JSON.stringify(participants));
         } catch (_) {
@@ -597,7 +619,7 @@ export class ParticipantManager {
 
         if (Array.isArray(loaded) && loaded.length > 0) {
             this.listElement.replaceChildren();
-            loaded.forEach((p) => this.addParticipantRow(p.name, this.#cleanFaceUrl(p.faceUrl), p.display !== false, null, cleanAttacks(p.attacks)));
+            loaded.forEach((p) => this.addParticipantRow(p.name, this.#cleanFaceUrl(p.faceUrl), p.display !== false, null, cleanAttacks(p.attacks), cleanCountry(p.country)));
 
             // Afficher automatiquement les participants actifs au chargement
             setTimeout(() => {
@@ -664,14 +686,14 @@ export class ParticipantManager {
         try {
             attacks = row.dataset.attacks ? cleanAttacks(JSON.parse(row.dataset.attacks)) : undefined;
         } catch (_) {}
-        return { id, name, faceUrl, display, attacks };
+        return { id, name, faceUrl, display, attacks, country: cleanCountry(row.dataset.country) };
     }
 
     // Présents et pas encore passés : ceux qui restent à tirer au sort
     #activeParticipants() {
         return this.#readRows()
             .filter(p => p.display && !this.passedIds.includes(p.id))
-            .map(p => new Participant(p.name, p.faceUrl, p.display, p.id, p.attacks));
+            .map(p => new Participant(p.name, p.faceUrl, p.display, p.id, p.attacks, p.country));
     }
 
     #ordinal(rank) {
